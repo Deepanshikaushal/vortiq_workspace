@@ -57,7 +57,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                     "admin@vortiq.com",
                     "admin123",
                     "Backend Infrastructure & Operations",
-                    "+1 (555) 019-0001",
+                    "+91 98765 00001",
                     "ROLE_ADMIN",
                     "Dedicated backend administrator account with full privileges for API orchestration, DB inspection, and system health.",
                     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=140&auto=format&fit=crop&q=80"
@@ -70,7 +70,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                     "user@vortiq.com",
                     "user123",
                     "Product & Engineering",
-                    "+1 (555) 019-0002",
+                    "+91 98765 00002",
                     "ROLE_MEMBER",
                     "Standard user account for workspace collaboration, tasks, Kanban boards, and daily work.",
                     "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=140&auto=format&fit=crop&q=80"
@@ -83,7 +83,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                     "lead@vortiq.com",
                     "Password123!",
                     "Engineering & Development",
-                    "+1 (555) 019-2834",
+                    "+91 98765 43210",
                     "ROLE_OWNER",
                     "Lead Engineer & Workspace Architect. Building high-concurrency Spring Boot & React platforms.",
                     "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=140&auto=format&fit=crop&q=80"
@@ -96,7 +96,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                     "sarah@vortiq.com",
                     "Password123!",
                     "Product & Strategy",
-                    "+1 (555) 019-5821",
+                    "+91 98765 43211",
                     "ROLE_ADMIN",
                     "Senior Product Manager driving sprint roadmaps and cross-functional feature execution.",
                     "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=140&auto=format&fit=crop&q=80"
@@ -108,7 +108,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                     "marcus@vortiq.com",
                     "Password123!",
                     "Cloud Infrastructure & DevOps",
-                    "+1 (555) 019-7742",
+                    "+91 98765 43212",
                     "ROLE_MEMBER",
                     "Site Reliability Engineer managing Docker orchestration, K8s clusters, and automated CI/CD.",
                     "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=140&auto=format&fit=crop&q=80"
@@ -120,7 +120,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                     "alex@vortiq.com",
                     "Password123!",
                     "UI/UX & Design",
-                    "+1 (555) 019-3319",
+                    "+91 98765 43213",
                     "ROLE_MEMBER",
                     "Principal UI/UX Designer crafting cyber glassmorphic design systems and micro-interactions.",
                     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=140&auto=format&fit=crop&q=80"
@@ -132,7 +132,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                     "david@vortiq.com",
                     "Password123!",
                     "QA & Test Automation",
-                    "+1 (555) 019-4488",
+                    "+91 98765 43214",
                     "ROLE_MEMBER",
                     "QA Engineer specializing in end-to-end automation, API contract tests, and performance benchmarks.",
                     "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=140&auto=format&fit=crop&q=80"
@@ -144,7 +144,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                     "elena@vortiq.com",
                     "Password123!",
                     "Cybersecurity & Compliance",
-                    "+1 (555) 019-9921",
+                    "+91 98765 43215",
                     "ROLE_MEMBER",
                     "Security Architect focused on JWT auth, zero-trust token flows, and SAIF cloud safety.",
                     "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=140&auto=format&fit=crop&q=80"
@@ -396,13 +396,13 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
             // HR Employees
             if (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM employee_profiles", Integer.class) == 0) {
                 jdbcTemplate.execute("INSERT INTO employee_profiles (employee_code, full_name, email, department, position, joining_date, salary, status, phone, created_at) " +
-                        "VALUES ('EMP-101', 'Workspace Lead', 'lead@vortiq.com', 'Engineering', 'Lead Solutions Architect', '2023-01-15', 135000, 'ACTIVE', '+1 (555) 019-2834', CURRENT_TIMESTAMP)");
+                        "VALUES ('EMP-101', 'Workspace Lead', 'lead@vortiq.com', 'Engineering', 'Lead Solutions Architect', '2023-01-15', 135000, 'ACTIVE', '+91 98765 43210', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO employee_profiles (employee_code, full_name, email, department, position, joining_date, salary, status, phone, created_at) " +
-                        "VALUES ('EMP-102', 'Sarah Chen', 'sarah@vortiq.com', 'Product', 'Principal Product Manager', '2023-03-01', 125000, 'ACTIVE', '+1 (555) 019-5821', CURRENT_TIMESTAMP)");
+                        "VALUES ('EMP-102', 'Sarah Chen', 'sarah@vortiq.com', 'Product', 'Principal Product Manager', '2023-03-01', 125000, 'ACTIVE', '+91 98765 43211', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO employee_profiles (employee_code, full_name, email, department, position, joining_date, salary, status, phone, created_at) " +
-                        "VALUES ('EMP-103', 'Marcus Vance', 'marcus@vortiq.com', 'DevOps', 'Staff Site Reliability Engineer', '2023-05-10', 120000, 'ACTIVE', '+1 (555) 019-7742', CURRENT_TIMESTAMP)");
+                        "VALUES ('EMP-103', 'Marcus Vance', 'marcus@vortiq.com', 'DevOps', 'Staff Site Reliability Engineer', '2023-05-10', 120000, 'ACTIVE', '+91 98765 43212', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO employee_profiles (employee_code, full_name, email, department, position, joining_date, salary, status, phone, created_at) " +
-                        "VALUES ('EMP-104', 'Alex Rivera', 'alex@vortiq.com', 'Design', 'Lead UI/UX Designer', '2023-06-20', 110000, 'ACTIVE', '+1 (555) 019-3319', CURRENT_TIMESTAMP)");
+                        "VALUES ('EMP-104', 'Alex Rivera', 'alex@vortiq.com', 'Design', 'Lead UI/UX Designer', '2023-06-20', 110000, 'ACTIVE', '+91 98765 43213', CURRENT_TIMESTAMP)");
             }
 
             // Leaves

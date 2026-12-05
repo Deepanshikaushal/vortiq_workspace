@@ -65,7 +65,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [department, setDepartment] = useState('Engineering & Development');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState('+91 ');
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState(AVATAR_PRESETS[0].url);
   const [isCustomUploaded, setIsCustomUploaded] = useState(false);
@@ -89,6 +89,26 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const formatIndianPhone = (raw) => {
+    let digits = String(raw || '').replace(/\D/g, '');
+    if (digits.startsWith('91') && digits.length > 2) {
+      digits = digits.slice(2);
+    } else if (digits === '91' || digits === '9') {
+      digits = '';
+    }
+    if (digits.startsWith('0') && digits.length > 1) {
+      digits = digits.slice(1);
+    }
+    digits = digits.slice(0, 10);
+    return digits ? `+91 ${digits}` : '+91 ';
+  };
+
+  const getIndianPhoneDigits = (val) => {
+    let digits = String(val || '').replace(/\D/g, '');
+    if (digits.startsWith('91')) digits = digits.slice(2);
+    return digits;
+  };
+
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode || 'login');
@@ -98,6 +118,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
       setGeneratedOtp('');
       setStep(1);
       setForgotStep(1);
+      setPhone((prev) => (prev && prev.trim() ? formatIndianPhone(prev) : '+91 '));
     }
   }, [isOpen, initialMode]);
 
@@ -143,6 +164,12 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
     }
     if (password.length < 6) {
       setError('Password must be at least 6 characters long');
+      return;
+    }
+
+    const phoneDigits = getIndianPhoneDigits(phone);
+    if (phoneDigits.length > 0 && !/^[6-9]\d{9}$/.test(phoneDigits)) {
+      setError('Please enter a valid 10-digit Indian mobile number starting with +91');
       return;
     }
 
@@ -193,13 +220,16 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
         return;
       }
 
+      const phoneDigits = getIndianPhoneDigits(phone);
+      const formattedPhone = phoneDigits ? `+91 ${phoneDigits}` : '';
+
       const payload = {
         username: username.trim() || email.split('@')[0],
         name: name.trim() || username.trim() || email.split('@')[0],
         email: email.trim().toLowerCase(),
         password,
         department,
-        phone: phone.trim(),
+        phone: formattedPhone,
         bio: bio.trim() || `${department} team member`,
         avatarUrl
       };
@@ -746,15 +776,15 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Phone Number</label>
+                    <label className="form-label">Phone Number (India +91)</label>
                     <div style={{ position: 'relative' }}>
                       <Phone size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                       <input
                         type="tel"
                         className="form-input"
-                        placeholder="+1 (555) 019-2834"
+                        placeholder="+91 9876543210"
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        onChange={(e) => setPhone(formatIndianPhone(e.target.value))}
                         style={{ paddingLeft: '2.4rem' }}
                       />
                     </div>
@@ -887,7 +917,11 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                     <button
                       type="button"
-                      onClick={() => { setForgotChannel('EMAIL'); setError(''); }}
+                      onClick={() => {
+                        setForgotChannel('EMAIL');
+                        setError('');
+                        if (forgotIdentifier.trim() === '+91') setForgotIdentifier('');
+                      }}
                       className={`btn ${forgotChannel === 'EMAIL' ? 'btn-primary' : 'btn-secondary'}`}
                       style={{ padding: '0.55rem 0.75rem', fontSize: '0.825rem', gap: '0.4rem', justifyContent: 'center' }}
                     >
@@ -897,7 +931,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
 
                     <button
                       type="button"
-                      onClick={() => { setForgotChannel('PHONE'); setError(''); }}
+                      onClick={() => {
+                        setForgotChannel('PHONE');
+                        setError('');
+                        if (!forgotIdentifier.trim() || forgotIdentifier.includes('@')) {
+                          setForgotIdentifier('+91 ');
+                        }
+                      }}
                       className={`btn ${forgotChannel === 'PHONE' ? 'btn-primary' : 'btn-secondary'}`}
                       style={{ padding: '0.55rem 0.75rem', fontSize: '0.825rem', gap: '0.4rem', justifyContent: 'center' }}
                     >
@@ -910,7 +950,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                 {/* Identifier Input */}
                 <div className="form-group">
                   <label className="form-label">
-                    {forgotChannel === 'EMAIL' ? 'Registered Email Address *' : 'Registered Phone Number *'}
+                    {forgotChannel === 'EMAIL' ? 'Registered Email Address *' : 'Registered Phone Number (+91) *'}
                   </label>
                   <div style={{ position: 'relative' }}>
                     {forgotChannel === 'EMAIL' ? (
@@ -922,9 +962,9 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                       type={forgotChannel === 'EMAIL' ? 'email' : 'tel'}
                       required
                       className="form-input"
-                      placeholder={forgotChannel === 'EMAIL' ? 'user@vortiq.com' : '+1 (555) 019-2834'}
+                      placeholder={forgotChannel === 'EMAIL' ? 'user@vortiq.com' : '+91 9876543210'}
                       value={forgotIdentifier}
-                      onChange={(e) => setForgotIdentifier(e.target.value)}
+                      onChange={(e) => setForgotIdentifier(forgotChannel === 'PHONE' ? formatIndianPhone(e.target.value) : e.target.value)}
                       style={{ paddingLeft: '2.4rem' }}
                       autoFocus
                     />

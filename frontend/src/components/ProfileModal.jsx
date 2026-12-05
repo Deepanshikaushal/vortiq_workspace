@@ -351,15 +351,22 @@ export default function ProfileModal({ isOpen, onClose, currentUser, onProfileUp
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Contact Phone</label>
+                  <label className="form-label">Contact Phone (India +91)</label>
                   <div style={{ position: 'relative' }}>
                     <Phone size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                     <input
                       type="tel"
                       className="form-input"
-                      placeholder="+1 (555) 019-2834"
+                      placeholder="+91 9876543210"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => {
+                        let digits = String(e.target.value || '').replace(/\D/g, '');
+                        if (digits.startsWith('91') && digits.length > 2) digits = digits.slice(2);
+                        else if (digits === '91' || digits === '9') digits = '';
+                        if (digits.startsWith('0') && digits.length > 1) digits = digits.slice(1);
+                        digits = digits.slice(0, 10);
+                        setPhone(digits ? `+91 ${digits}` : '+91 ');
+                      }}
                       style={{ paddingLeft: '2.4rem' }}
                     />
                   </div>

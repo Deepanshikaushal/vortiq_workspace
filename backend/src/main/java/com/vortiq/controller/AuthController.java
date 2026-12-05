@@ -61,7 +61,17 @@ public class AuthController {
 
         User user = new User(username, name, request.getEmail().trim().toLowerCase(), passwordEncoder.encode(request.getPassword()));
         if (request.getDepartment() != null) user.setDepartment(request.getDepartment().trim());
-        if (request.getPhone() != null) user.setPhone(request.getPhone().trim());
+        if (request.getPhone() != null && !request.getPhone().trim().isEmpty()) {
+            String rawPhone = request.getPhone().trim();
+            String digits = rawPhone.replaceAll("\\D", "");
+            if (digits.startsWith("91") && digits.length() == 12) {
+                user.setPhone("+91 " + digits.substring(2));
+            } else if (digits.length() == 10) {
+                user.setPhone("+91 " + digits);
+            } else {
+                user.setPhone(rawPhone);
+            }
+        }
         if (request.getBio() != null) user.setBio(request.getBio().trim());
         if (request.getAvatarUrl() != null) user.setAvatarUrl(request.getAvatarUrl().trim());
 

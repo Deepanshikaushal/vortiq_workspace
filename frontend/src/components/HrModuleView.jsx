@@ -258,7 +258,7 @@ export default function HrModuleView({ currentUser }) {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-slate-300">{emp.position}</td>
-                    <td className="py-3.5 px-4 text-xs text-slate-400">{emp.phone || '+1 (555) 019-2000'}</td>
+                    <td className="py-3.5 px-4 text-xs text-slate-400">{emp.phone || '+91 98765 00000'}</td>
                     <td className="py-3.5 px-4">
                       <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${
                         emp.status === 'ACTIVE' 

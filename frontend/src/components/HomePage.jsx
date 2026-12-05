@@ -30,18 +30,18 @@ export default function HomePage({ onOpenAuth, onOpenSignUp, onEnterApp, current
         backdropFilter: 'blur(20px)',
         backgroundColor: 'var(--bg-glass)',
         borderBottom: '1px solid var(--border-color)',
-        padding: '0.75rem 1.5rem',
+        padding: '0.75rem 1.25rem',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '0.75rem'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }} onClick={onEnterApp}>
-          <VortiqLogo size={28} />
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', minWidth: 0 }} onClick={onEnterApp}>
+          <VortiqLogo size={26} />
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               <span style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Flowvia</span>
-              <span style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '1px', color: '#c084fc', padding: '0.15rem 0.45rem', borderRadius: '4px', background: 'rgba(168, 85, 247, 0.12)', border: '1px solid rgba(168, 85, 247, 0.3)' }}>Workspace</span>
+              <span style={{ fontSize: '0.62rem', textTransform: 'uppercase', letterSpacing: '0.8px', color: '#c084fc', padding: '0.15rem 0.45rem', borderRadius: '4px', background: 'rgba(168, 85, 247, 0.12)', border: '1px solid rgba(168, 85, 247, 0.3)' }}>Workspace</span>
             </div>
         </div>
 
@@ -81,10 +81,11 @@ export default function HomePage({ onOpenAuth, onOpenSignUp, onEnterApp, current
       {/* Hero Section */}
       <section style={{
         position: 'relative',
-        padding: '5rem 1.5rem 4rem',
+        padding: 'clamp(2.5rem, 6vw, 5rem) 1.25rem 3.5rem',
         maxWidth: '1200px',
         margin: '0 auto',
-        textAlign: 'center'
+        textAlign: 'center',
+        overflow: 'hidden'
       }}>
         {/* Subtle Background Orb */}
         <div style={{
@@ -141,41 +142,41 @@ export default function HomePage({ onOpenAuth, onOpenSignUp, onEnterApp, current
             fontSize: '1.05rem',
             color: 'var(--text-muted)',
             maxWidth: '640px',
-            margin: '0 auto 2.5rem',
+            margin: '0 auto 2.25rem',
             lineHeight: 1.6
           }}>
-            TaskPulse combines high-performance Kanban boards, team directory, AI co-pilot assistance, OTP security, and offline/cloud persistence.
+            Flowvia combines high-performance Kanban boards, team directory, AI co-pilot assistance, OTP-verified access control, and cloud persistence in one secure workspace.
           </p>
 
           {/* CTA Group */}
           <div style={{ display: 'flex', justifyContent: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-            <button className="btn btn-primary" onClick={() => (currentUser ? onEnterApp() : onOpenSignUp())} style={{ padding: '0.75rem 1.75rem', fontSize: '0.95rem', gap: '0.5rem' }}>
+            <button className="btn btn-primary" onClick={() => (currentUser ? onEnterApp() : onOpenSignUp())} style={{ height: 'auto', padding: '0.75rem 1.5rem', fontSize: '0.92rem', gap: '0.5rem' }}>
               <Sparkles size={16} />
               <span>{currentUser ? 'Go to Main Dashboard' : 'Create Account (OTP Sign Up)'}</span>
             </button>
-            <button className="btn btn-secondary" onClick={onEnterApp} style={{ padding: '0.75rem 1.5rem', fontSize: '0.95rem', gap: '0.5rem' }}>
-              <Kanban size={16} />
-              <span>Try Live Dashboard</span>
+            <button className="btn btn-secondary" onClick={() => (currentUser ? onEnterApp() : onOpenAuth('login'))} style={{ height: 'auto', padding: '0.75rem 1.4rem', fontSize: '0.92rem', gap: '0.5rem' }}>
+              <Lock size={16} />
+              <span>{currentUser ? 'Open Workspace' : 'Sign In to Workspace'}</span>
             </button>
           </div>
         </div>
 
         {/* Live Interactive Preview Card */}
-        <div style={{ marginTop: '4rem', position: 'relative', zIndex: 1 }}>
-          <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: '16px', border: '1px solid var(--border-color)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
+        <div style={{ marginTop: '3.5rem', position: 'relative', zIndex: 1 }}>
+          <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border-color)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
             
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ef4444', display: 'inline-block' }} />
-                <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }} />
-                <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
-                <span style={{ marginLeft: '0.75rem', fontSize: '0.8rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>flowvia.workspace.app/kanban-board</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
+                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444', display: 'inline-block', flexShrink: 0 }} />
+                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block', flexShrink: 0 }} />
+                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#10b981', display: 'inline-block', flexShrink: 0 }} />
+                <span style={{ marginLeft: '0.5rem', fontSize: '0.78rem', color: 'var(--text-muted)', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>flowvia.workspace.app/kanban-board</span>
               </div>
-              <span className="badge badge-high" style={{ fontSize: '0.725rem' }}>Live Demo Preview</span>
+              <span className="badge badge-high" style={{ fontSize: '0.7rem', flexShrink: 0 }}>Interactive Preview</span>
             </div>
 
             {/* Kanban Column Mock preview */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', textAlign: 'left' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1rem', textAlign: 'left' }}>
               
               {/* Column 1: TODO */}
               <div style={{ background: 'var(--bg-tertiary)', borderRadius: '10px', padding: '0.85rem', border: '1px solid var(--border-color)' }}>
@@ -238,7 +239,7 @@ export default function HomePage({ onOpenAuth, onOpenSignUp, onEnterApp, current
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
           
           {/* Feature 0: Omnipresent VortiQ AI Bot */}
           <div id="ai-bot" className="glass-panel" style={{ padding: '1.75rem', borderRadius: '14px', border: '1px solid var(--border-color)', background: 'var(--bg-card)', transition: 'transform 0.2s', cursor: 'default' }}>
@@ -359,9 +360,9 @@ export default function HomePage({ onOpenAuth, onOpenSignUp, onEnterApp, current
             Ready to Organize Your Tasks?
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '1rem', maxWidth: '520px', margin: '0 auto 2rem' }}>
-            Join TaskPulse today and experience seamless project management with OTP registration and instant data saving.
+            Sign in or register with OTP verification to access your private Flowvia workspace and real-time project boards.
           </p>
-          <button className="btn btn-primary" onClick={() => (currentUser ? onEnterApp() : onOpenSignUp())} style={{ padding: '0.75rem 2rem', fontSize: '0.95rem', gap: '0.5rem' }}>
+          <button className="btn btn-primary" onClick={() => (currentUser ? onEnterApp() : onOpenSignUp())} style={{ height: 'auto', padding: '0.75rem 2rem', fontSize: '0.95rem', gap: '0.5rem' }}>
             <Sparkles size={16} />
             <span>{currentUser ? 'Open Workspace Dashboard' : 'Sign Up with OTP Verification'}</span>
           </button>

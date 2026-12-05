@@ -109,9 +109,16 @@ export default function CommandCenter({
   };
 
   // Dynamic user name and universal greeting
-  const rawFirst = currentUser?.name ? currentUser.name.split(' ')[0] : '';
-  const userName = !rawFirst || /deepanshi|kaushal/i.test(rawFirst) || /deepanshi|kaushal/i.test(currentUser?.username || '')
+  const rawName = (currentUser?.name || '').trim();
+  const rawFirst = rawName ? rawName.split(' ')[0] : '';
+  const userName = !rawFirst
+    || /deepanshi|kaushal/i.test(rawName)
+    || /deepanshi|kaushal/i.test(currentUser?.username || '')
+    || /^standard$/i.test(rawFirst)
+    || /^workspace$/i.test(rawFirst)
     ? 'User'
+    : /^backend$/i.test(rawFirst)
+    ? 'Admin'
     : rawFirst;
 
   // 1. FOCUS NOW Task Intelligence

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   Lock,
@@ -88,6 +88,18 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode || 'login');
+      setError('');
+      setDemoOtpNotice('');
+      setOtpCode('');
+      setGeneratedOtp('');
+      setStep(1);
+      setForgotStep(1);
+    }
+  }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 
@@ -458,7 +470,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                     Click to auto-fill
                   </span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                <div className="grid-responsive" style={{ gap: '0.5rem', marginBottom: '0.5rem' }}>
                   <button
                     type="button"
                     onClick={() => {

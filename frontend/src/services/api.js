@@ -897,7 +897,7 @@ export async function resetPasswordWithOTP(identifier, code, newPassword) {
 
 export async function getCurrentUser() {
   const token = getAuthToken();
-  if (!token) return getStoredUser();
+  if (!token) return null;
   try {
     const res = await fetch(`${API_BASE_URL}/auth/me`, {
       method: 'GET',

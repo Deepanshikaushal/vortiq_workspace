@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
+import HomePage from './components/HomePage';
 import WorkspaceDashboard from './components/WorkspaceDashboard';
 import CommandCenter from './components/CommandCenter';
 import CommandPalette from './components/CommandPalette';
@@ -70,6 +71,7 @@ export default function App() {
   const [theme, setTheme] = useState('dark');
 
   const [currentUser, setCurrentUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [taskScopeFilter, setTaskScopeFilter] = useState('AUTO');
 
   const userRole = (currentUser?.role || 'ROLE_MEMBER').toUpperCase();
@@ -200,28 +202,22 @@ export default function App() {
     addToast('Exported tasks to CSV file', 'success');
   };
 
-  // Initial user authentication check
+  // Initial user authentication check (never auto-login without an authenticated session)
   useEffect(() => {
     async function initUser() {
-      const user = await getCurrentUser();
-      if (user) {
-        setCurrentUser(user);
-      } else {
-        setCurrentUser({
-          id: 1,
-          username: 'user',
-          name: 'User',
-          email: 'user@vortiq.com',
-          role: 'OWNER',
-          department: 'Workspace Operations'
-        });
+      try {
+        const user = await getCurrentUser();
+        setCurrentUser(user || null);
+      } finally {
+        setAuthChecked(true);
       }
     }
     initUser();
   }, []);
 
-  // Load API Data
+  // Load API Data only when authenticated
   const loadData = useCallback(async () => {
+    if (!currentUser) return;
     const isAlive = await checkApiHealth();
     setIsConnected(isAlive);
 
@@ -268,11 +264,13 @@ export default function App() {
     } catch (err) {
       console.warn('Error loading data:', err);
     }
-  }, [statusFilter, priorityFilter, categoryFilter, selectedProject, searchQuery, activeWorkspace]);
+  }, [statusFilter, priorityFilter, categoryFilter, selectedProject, searchQuery, activeWorkspace, currentUser]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (currentUser) {
+      loadData();
+    }
+  }, [loadData, currentUser]);
 
   // Auth Handlers
   const handleAuthSuccess = (user) => {
@@ -292,7 +290,10 @@ export default function App() {
   const handleLogout = () => {
     logout();
     setCurrentUser(null);
-    setIsAuthModalOpen(true);
+    setTasks([]);
+    setMessages([]);
+    setWorkspaceMembers([]);
+    setActiveView('focus');
     addToast('Signed out of Flowvia', 'info');
   };
 
@@ -475,6 +476,51 @@ export default function App() {
     const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
     return { total, todo, inProgress, inReview, completed, completionRate };
   }, [scopedTasks, isScopingToMyTasks, activeView, stats]);
+
+  if (!authChecked) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        backgroundColor: 'var(--bg-primary)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'var(--text-muted)',
+        fontSize: '0.875rem'
+      }}>
+        Loading Flowvia Workspace...
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <>
+        <Toast toasts={toasts} onDismiss={handleDismissToast} />
+        <HomePage
+          currentUser={null}
+          onOpenAuth={(mode = 'login') => {
+            setAuthInitialMode(mode);
+            setIsAuthModalOpen(true);
+          }}
+          onOpenSignUp={() => {
+            setAuthInitialMode('register');
+            setIsAuthModalOpen(true);
+          }}
+          onEnterApp={() => {
+            setAuthInitialMode('login');
+            setIsAuthModalOpen(true);
+          }}
+        />
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+          onAuthSuccess={handleAuthSuccess}
+          initialMode={authInitialMode}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="vortiq-layout">

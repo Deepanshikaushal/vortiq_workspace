@@ -416,8 +416,11 @@ export default function WorkspaceDashboard({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <h1 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '-0.01em' }}>
                 Hello, {(() => {
-                  const raw = currentUser?.name ? currentUser.name.split(' ')[0] : '';
-                  return !raw || /deepanshi|kaushal/i.test(raw) ? 'User' : raw;
+                  const full = (currentUser?.name || '').trim();
+                  const raw = full ? full.split(' ')[0] : '';
+                  if (!raw || /deepanshi|kaushal/i.test(full) || /^standard$/i.test(raw) || /^workspace$/i.test(raw)) return 'User';
+                  if (/^backend$/i.test(raw)) return 'Admin';
+                  return raw;
                 })()}
               </h1>
               <span style={{

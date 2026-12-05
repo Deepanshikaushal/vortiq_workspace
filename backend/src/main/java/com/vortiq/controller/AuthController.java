@@ -5,8 +5,11 @@ import com.vortiq.dto.LoginRequest;
 import com.vortiq.dto.RegisterRequest;
 import com.vortiq.dto.UserDto;
 import com.vortiq.model.User;
+import com.vortiq.model.UserLoginRecord;
+import com.vortiq.repository.UserLoginRecordRepository;
 import com.vortiq.repository.UserRepository;
 import com.vortiq.security.JwtUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -25,22 +28,38 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
+    private final UserLoginRecordRepository userLoginRecordRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
 
     public AuthController(
             AuthenticationManager authenticationManager,
             UserRepository userRepository,
+            UserLoginRecordRepository userLoginRecordRepository,
             PasswordEncoder passwordEncoder,
             JwtUtils jwtUtils) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
+        this.userLoginRecordRepository = userLoginRecordRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtils = jwtUtils;
     }
 
+    private void recordLoginEvent(User user, String eventType, String authMethod, HttpServletRequest httpRequest) {
+        try {
+            String ip = httpRequest != null ? httpRequest.getHeader("X-Forwarded-For") : null;
+            if (ip == null || ip.isBlank()) {
+                ip = httpRequest != null ? httpRequest.getRemoteAddr() : "unknown";
+            }
+            String ua = httpRequest != null ? httpRequest.getHeader("User-Agent") : null;
+            if (ua != null && ua.length() > 480) ua = ua.substring(0, 480);
+            userLoginRecordRepository.save(new UserLoginRecord(user, eventType, authMethod, ip, ua));
+        } catch (Exception ignored) {
+        }
+    }
+
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
         if (request.getEmail() == null || request.getEmail().trim().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Email is required"));
         }
@@ -76,13 +95,14 @@ public class AuthController {
         if (request.getAvatarUrl() != null) user.setAvatarUrl(request.getAvatarUrl().trim());
 
         userRepository.save(user);
+        recordLoginEvent(user, "REGISTER", "OTP_SIGNUP", httpRequest);
 
         String token = jwtUtils.generateToken(user.getEmail());
         return ResponseEntity.status(HttpStatus.CREATED).body(new AuthResponse(token, new UserDto(user)));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         if (request.getEmail() == null || request.getPassword() == null) {
             return ResponseEntity.badRequest().body(Map.of("message", "Email and password are required"));
         }
@@ -96,6 +116,7 @@ public class AuthController {
             User user = userRepository.findByEmail(request.getEmail().trim().toLowerCase())
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
+            recordLoginEvent(user, "LOGIN", "PASSWORD", httpRequest);
             String token = jwtUtils.generateToken(user.getEmail());
             return ResponseEntity.ok(new AuthResponse(token, new UserDto(user)));
         } catch (Exception e) {
@@ -135,7 +156,7 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password/reset")
-    public ResponseEntity<?> resetPasswordWithOTP(@RequestBody Map<String, String> request) {
+    public ResponseEntity<?> resetPasswordWithOTP(@RequestBody Map<String, String> request, HttpServletRequest httpRequest) {
         String identifier = request.get("identifier");
         String otp = request.get("otp");
         String newPassword = request.get("newPassword");
@@ -167,6 +188,7 @@ public class AuthController {
         if (user != null) {
             user.setPassword(passwordEncoder.encode(newPassword));
             userRepository.save(user);
+            recordLoginEvent(user, "PASSWORD_RESET", "OTP_RESET", httpRequest);
 
             String token = jwtUtils.generateToken(user.getEmail());
             return ResponseEntity.ok(new AuthResponse(token, new UserDto(user)));
@@ -177,6 +199,7 @@ public class AuthController {
             User newUser = new User(username, username, email, passwordEncoder.encode(newPassword));
             if (!clean.contains("@")) newUser.setPhone(clean);
             userRepository.save(newUser);
+            recordLoginEvent(newUser, "REGISTER_VIA_RESET", "OTP_RESET", httpRequest);
 
             String token = jwtUtils.generateToken(newUser.getEmail());
             return ResponseEntity.ok(new AuthResponse(token, new UserDto(newUser)));

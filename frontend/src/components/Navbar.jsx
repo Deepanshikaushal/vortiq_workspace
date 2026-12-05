@@ -91,33 +91,25 @@ export default function Navbar({
   const currentViewTitle = viewTitles[activeView] || 'Command Center';
 
   return (
-    <header style={{
-      height: '46px',
-      backgroundColor: '#0b0f19',
-      borderBottom: '1px solid #1a2336',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '0 16px',
-      position: 'sticky',
-      top: 0,
-      zIndex: 40,
-      gap: '12px'
-    }}>
+    <header className="navbar-header">
       {/* Left: Mobile Toggle & Breadcrumbs */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+      <div className="navbar-left">
         {/* Mobile menu trigger */}
         <button
           className="mobile-only"
           onClick={onToggleMobileMenu}
           style={{
-            background: 'none',
-            border: 'none',
-            color: '#94a3b8',
+            background: '#0e1422',
+            border: '1px solid #1a2336',
+            borderRadius: '4px',
+            color: '#cbd5e1',
             cursor: 'pointer',
-            padding: '4px',
+            width: '30px',
+            height: '30px',
             display: 'flex',
-            alignItems: 'center'
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
           }}
           title="Toggle Navigation Menu"
         >
@@ -125,16 +117,19 @@ export default function Navbar({
         </button>
 
         {/* Breadcrumb Hierarchy */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          fontSize: '0.785rem',
-          color: '#64748b',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap'
-        }}>
+        <div
+          className="desktop-only"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            fontSize: '0.785rem',
+            color: '#64748b',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap'
+          }}
+        >
           <span
             onClick={() => setActiveView?.('focus')}
             style={{
@@ -157,7 +152,6 @@ export default function Navbar({
       <div
         onClick={onOpenCommandPalette}
         style={{
-          flex: '0 1 400px',
           height: '30px',
           display: 'flex',
           alignItems: 'center',
@@ -171,8 +165,8 @@ export default function Navbar({
         }}
         className="nav-search-trigger"
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-          <Search size={13} color="#64748b" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
+          <Search size={13} color="#64748b" style={{ flexShrink: 0 }} />
           <span style={{
             fontSize: '0.75rem',
             color: '#64748b',
@@ -184,21 +178,25 @@ export default function Navbar({
           </span>
         </div>
 
-        <kbd style={{
-          fontSize: '0.625rem',
-          color: '#94a3b8',
-          backgroundColor: '#131b2e',
-          border: '1px solid #1f2b42',
-          padding: '1px 4px',
-          borderRadius: '2px',
-          fontFamily: 'var(--font-mono)'
-        }}>
+        <kbd
+          className="desktop-only"
+          style={{
+            fontSize: '0.625rem',
+            color: '#94a3b8',
+            backgroundColor: '#131b2e',
+            border: '1px solid #1f2b42',
+            padding: '1px 4px',
+            borderRadius: '2px',
+            fontFamily: 'var(--font-mono)',
+            flexShrink: 0
+          }}
+        >
           ⌘K
         </kbd>
       </div>
 
       {/* Right: Workspace Status, Quick Create, Notifications, Profile */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div className="navbar-actions">
         
         {/* Embedded Flow Intelligence Trigger */}
         <button
@@ -455,7 +453,7 @@ export default function Navbar({
               fontSize: '0.75rem',
               fontWeight: 700
             }}>
-              {(currentUser?.name || 'D')[0].toUpperCase()}
+              {(currentUser?.name || 'User')[0].toUpperCase()}
             </div>
           </div>
 
@@ -478,10 +476,10 @@ export default function Navbar({
             }}>
               <div style={{ padding: '0.5rem 0.65rem', borderBottom: '1px solid #1c273c' }}>
                 <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#f8fafc' }}>
-                  {currentUser?.name || 'Deepanshi Kaushal'}
+                  {currentUser?.name || 'User'}
                 </div>
                 <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
-                  {currentUser?.email || 'deepanshi@vortiq.com'}
+                  {currentUser?.email || 'user@vortiq.com'}
                 </div>
               </div>
 

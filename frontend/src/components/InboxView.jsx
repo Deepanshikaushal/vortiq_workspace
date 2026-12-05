@@ -26,7 +26,7 @@ const INITIAL_INBOX = [
   {
     id: 'inbox-2',
     title: 'Sarah Chen mentioned you in #team-architecture',
-    subtitle: '"@deepanshi could you review the PR for the JWT token rotation middleware?"',
+    subtitle: '"@lead could you review the PR for the JWT token rotation middleware?"',
     type: 'MENTION',
     time: '24m ago',
     isRead: false,

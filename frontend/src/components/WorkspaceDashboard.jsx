@@ -202,7 +202,7 @@ export default function WorkspaceDashboard({
       target: 'Kubernetes cluster ingress SSL rotation',
       time: '1h ago',
       type: 'ASSIGNMENTS',
-      assignee: 'Deepanshi Kaushal'
+      assignee: 'Workspace Lead'
     },
     {
       id: 'act-4',
@@ -221,8 +221,8 @@ export default function WorkspaceDashboard({
     playClickSound();
     const newAct = {
       id: `act-${Date.now()}`,
-      actor: currentUser?.name || 'Deepanshi Kaushal',
-      avatar: (currentUser?.name || 'D')[0].toUpperCase(),
+      actor: currentUser?.name || 'Workspace User',
+      avatar: (currentUser?.name || 'U')[0].toUpperCase(),
       action: 'posted a workspace update',
       target: 'Engineering Sprint Feed',
       time: 'Just now',
@@ -398,7 +398,7 @@ export default function WorkspaceDashboard({
         border: '1px solid #1f2b42',
         position: 'relative'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', minWidth: 0, flex: '1 1 240px' }}>
           <div style={{
             width: '36px',
             height: '36px',
@@ -412,10 +412,13 @@ export default function WorkspaceDashboard({
           }}>
             <Zap size={18} />
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <h1 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '-0.01em' }}>
-                Good afternoon, {currentUser?.name?.split(' ')[0] || 'Deepanshi'}
+                Hello, {(() => {
+                  const raw = currentUser?.name ? currentUser.name.split(' ')[0] : '';
+                  return !raw || /deepanshi|kaushal/i.test(raw) ? 'User' : raw;
+                })()}
               </h1>
               <span style={{
                 fontSize: '0.65rem',
@@ -425,8 +428,10 @@ export default function WorkspaceDashboard({
                 color: '#818cf8',
                 backgroundColor: 'rgba(99, 102, 241, 0.12)',
                 border: '1px solid rgba(99, 102, 241, 0.3)',
-                padding: '1px 6px',
-                borderRadius: '4px'
+                padding: '2px 6px',
+                borderRadius: '4px',
+                whiteSpace: 'nowrap',
+                flexShrink: 0
               }}>
                 Workspace Live
               </span>

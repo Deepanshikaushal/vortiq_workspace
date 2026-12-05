@@ -76,11 +76,11 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                     "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=140&auto=format&fit=crop&q=80"
             );
 
-            // 3. Seed or update Deepanshi Kaushal (Owner & Lead Engineer)
-            final User deepanshi = getOrCreateUser(
-                    "deepanshi",
-                    "Deepanshi Kaushal",
-                    "deepanshi@vortiq.com",
+            // 3. Seed or update Workspace Lead (Owner & Lead Engineer)
+            final User workspaceLead = getOrCreateUser(
+                    "lead",
+                    "Workspace Lead",
+                    "lead@vortiq.com",
                     "Password123!",
                     "Engineering & Development",
                     "+1 (555) 019-2834",
@@ -151,14 +151,14 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
             );
 
             // 5. Create or find default workspace
-            final User ownerRef = deepanshi;
+            final User ownerRef = workspaceLead;
             Workspace defaultWorkspace = workspaceRepository.findById(1L).orElseGet(() -> {
                 Workspace ws = new Workspace("VortiQ Studio Workspace", "Enterprise Workspace for Team Collaboration", "#64748b", ownerRef);
                 return workspaceRepository.save(ws);
             });
 
             // 6. Ensure all users are workspace members
-            List<User> allUsers = List.of(backendAdmin, standardUser, deepanshi, sarah, marcus, alex, david, elena);
+            List<User> allUsers = List.of(backendAdmin, standardUser, workspaceLead, sarah, marcus, alex, david, elena);
             for (User user : allUsers) {
                 if (!workspaceMemberRepository.existsByWorkspaceAndUser(defaultWorkspace, user)) {
                     WorkspaceRole role = user.getRole().contains("OWNER") ? WorkspaceRole.OWNER :
@@ -169,9 +169,9 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
 
             // 5. Prepopulate demo projects and tasks if empty
             if (projectRepository.count() == 0 && taskRepository.count() == 0) {
-                Project coreApp = projectRepository.save(new Project("Core Application", "Main web app platform development", "#6366f1", defaultWorkspace, deepanshi));
-                Project mobileApp = projectRepository.save(new Project("Mobile App", "iOS & Android companion app", "#10b981", defaultWorkspace, deepanshi));
-                Project devOps = projectRepository.save(new Project("Cloud & Infrastructure", "Kubernetes, CI/CD, and AWS deployment", "#f59e0b", defaultWorkspace, deepanshi));
+                Project coreApp = projectRepository.save(new Project("Core Application", "Main web app platform development", "#6366f1", defaultWorkspace, workspaceLead));
+                Project mobileApp = projectRepository.save(new Project("Mobile App", "iOS & Android companion app", "#10b981", defaultWorkspace, workspaceLead));
+                Project devOps = projectRepository.save(new Project("Cloud & Infrastructure", "Kubernetes, CI/CD, and AWS deployment", "#f59e0b", defaultWorkspace, workspaceLead));
 
                 Task t1 = new Task(
                         "Design Glassmorphic UI Components",
@@ -179,13 +179,13 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                         TaskStatus.IN_PROGRESS,
                         TaskPriority.HIGH,
                         "Frontend",
-                        "Deepanshi Kaushal",
+                        "Workspace Lead",
                         LocalDate.now().plusDays(2),
                         coreApp,
-                        deepanshi
+                        workspaceLead
                 );
                 t1.setWorkspace(defaultWorkspace);
-                t1.setAssignedTo(deepanshi);
+                t1.setAssignedTo(workspaceLead);
                 taskRepository.save(t1);
 
                 Task t2 = new Task(
@@ -224,13 +224,13 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                         TaskStatus.TODO,
                         TaskPriority.MEDIUM,
                         "Frontend",
-                        "Deepanshi Kaushal",
+                        "Workspace Lead",
                         LocalDate.now().plusDays(5),
                         coreApp,
-                        deepanshi
+                        workspaceLead
                 );
                 t4.setWorkspace(defaultWorkspace);
-                t4.setAssignedTo(deepanshi);
+                t4.setAssignedTo(workspaceLead);
                 taskRepository.save(t4);
 
                 Task t5 = new Task(
@@ -327,10 +327,10 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
             // 6. Ensure existing tasks have assignedTo set & seed member tasks if missing
             Project defaultProject = projectRepository.findById(1L).orElse(null);
             if (defaultProject != null) {
-                taskRepository.findById(1L).ifPresent(t -> { if (t.getAssignedTo() == null) { t.setAssignedTo(deepanshi); taskRepository.save(t); } });
+                taskRepository.findById(1L).ifPresent(t -> { if (t.getAssignedTo() == null) { t.setAssignedTo(workspaceLead); taskRepository.save(t); } });
                 taskRepository.findById(2L).ifPresent(t -> { if (t.getAssignedTo() == null) { t.setAssignedTo(sarah); taskRepository.save(t); } });
                 taskRepository.findById(3L).ifPresent(t -> { if (t.getAssignedTo() == null) { t.setAssignedTo(sarah); taskRepository.save(t); } });
-                taskRepository.findById(4L).ifPresent(t -> { if (t.getAssignedTo() == null) { t.setAssignedTo(deepanshi); taskRepository.save(t); } });
+                taskRepository.findById(4L).ifPresent(t -> { if (t.getAssignedTo() == null) { t.setAssignedTo(workspaceLead); taskRepository.save(t); } });
                 taskRepository.findById(5L).ifPresent(t -> { if (t.getAssignedTo() == null) { t.setAssignedTo(marcus); taskRepository.save(t); } });
 
                 if (taskRepository.count() <= 5) {
@@ -383,6 +383,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
 
             // 7. Seed Enterprise ERP Modules if empty
             seedErpData();
+            sanitizeLegacyPersonalNames();
 
             System.out.println(">>> VortiQ DataInitializer: Initialized members, workspace, and ERP data cleanly!");
         } catch (Exception e) {
@@ -395,7 +396,7 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
             // HR Employees
             if (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM employee_profiles", Integer.class) == 0) {
                 jdbcTemplate.execute("INSERT INTO employee_profiles (employee_code, full_name, email, department, position, joining_date, salary, status, phone, created_at) " +
-                        "VALUES ('EMP-101', 'Deepanshi Kaushal', 'deepanshi@vortiq.com', 'Engineering', 'Lead Solutions Architect', '2023-01-15', 135000, 'ACTIVE', '+1 (555) 019-2834', CURRENT_TIMESTAMP)");
+                        "VALUES ('EMP-101', 'Workspace Lead', 'lead@vortiq.com', 'Engineering', 'Lead Solutions Architect', '2023-01-15', 135000, 'ACTIVE', '+1 (555) 019-2834', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO employee_profiles (employee_code, full_name, email, department, position, joining_date, salary, status, phone, created_at) " +
                         "VALUES ('EMP-102', 'Sarah Chen', 'sarah@vortiq.com', 'Product', 'Principal Product Manager', '2023-03-01', 125000, 'ACTIVE', '+1 (555) 019-5821', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO employee_profiles (employee_code, full_name, email, department, position, joining_date, salary, status, phone, created_at) " +
@@ -417,21 +418,21 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                 jdbcTemplate.execute("INSERT INTO crm_leads (name, company, email, phone, stage, estimated_value, source, assigned_to, created_at) " +
                         "VALUES ('Jonathan Pierce', 'Apex Logistics Corp', 'j.pierce@apexlogistics.io', '+1 (415) 890-1234', 'QUALIFIED', 45000.0, 'LINKEDIN', 'Sarah Chen', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO crm_leads (name, company, email, phone, stage, estimated_value, source, assigned_to, created_at) " +
-                        "VALUES ('Evelyn Thorne', 'Nova Health Systems', 'thorne@novahealth.org', '+1 (650) 432-8765', 'PROPOSAL', 85000.0, 'WEBSITE', 'Deepanshi Kaushal', CURRENT_TIMESTAMP)");
+                        "VALUES ('Evelyn Thorne', 'Nova Health Systems', 'thorne@novahealth.org', '+1 (650) 432-8765', 'PROPOSAL', 85000.0, 'WEBSITE', 'Workspace Lead', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO crm_leads (name, company, email, phone, stage, estimated_value, source, assigned_to, created_at) " +
                         "VALUES ('Rajiv Patel', 'Strata Fintech Inc', 'rajiv@stratafintech.com', '+1 (212) 777-9081', 'NEW', 32000.0, 'REFERRAL', 'Sarah Chen', CURRENT_TIMESTAMP)");
             }
 
             if (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM crm_customers", Integer.class) == 0) {
                 jdbcTemplate.execute("INSERT INTO crm_customers (name, company, email, phone, industry, status, total_deals_value, account_manager, created_at) " +
-                        "VALUES ('Acme Cyber Systems', 'Acme Global LLC', 'contact@acmeglobal.com', '+1 (800) 555-0199', 'Technology', 'ACTIVE', 120000.0, 'Deepanshi Kaushal', CURRENT_TIMESTAMP)");
+                        "VALUES ('Acme Cyber Systems', 'Acme Global LLC', 'contact@acmeglobal.com', '+1 (800) 555-0199', 'Technology', 'ACTIVE', 120000.0, 'Workspace Lead', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO crm_customers (name, company, email, phone, industry, status, total_deals_value, account_manager, created_at) " +
                         "VALUES ('Solaris Media Labs', 'Solaris Entertainment', 'ops@solarismedia.com', '+1 (310) 902-3344', 'Media & Entertainment', 'ACTIVE', 65000.0, 'Sarah Chen', CURRENT_TIMESTAMP)");
             }
 
             if (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM crm_deals", Integer.class) == 0) {
                 jdbcTemplate.execute("INSERT INTO crm_deals (title, customer_id, customer_name, amount, stage, probability, expected_close_date, deal_owner, created_at) " +
-                        "VALUES ('Enterprise Workspace Cloud Migration', 1, 'Acme Cyber Systems', 75000.0, 'WON', 100, '2026-09-30', 'Deepanshi Kaushal', CURRENT_TIMESTAMP)");
+                        "VALUES ('Enterprise Workspace Cloud Migration', 1, 'Acme Cyber Systems', 75000.0, 'WON', 100, '2026-09-30', 'Workspace Lead', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO crm_deals (title, customer_id, customer_name, amount, stage, probability, expected_close_date, deal_owner, created_at) " +
                         "VALUES ('AI Workflow Automation Suite', 2, 'Solaris Media Labs', 45000.0, 'PROPOSAL', 75, '2026-10-15', 'Sarah Chen', CURRENT_TIMESTAMP)");
             }
@@ -439,9 +440,9 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
             // Finance Expenses & Budgets & Income
             if (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM finance_expenses", Integer.class) == 0) {
                 jdbcTemplate.execute("INSERT INTO finance_expenses (title, category, amount, expense_date, status, submitted_by, approved_by, notes, created_at) " +
-                        "VALUES ('AWS Cloud GPU Cluster (Cluster-E3)', 'INFRASTRUCTURE', 3420.50, '2026-09-01', 'APPROVED', 'Marcus Vance', 'Deepanshi Kaushal', 'Sprint LLM fine-tuning cluster', CURRENT_TIMESTAMP)");
+                        "VALUES ('AWS Cloud GPU Cluster (Cluster-E3)', 'INFRASTRUCTURE', 3420.50, '2026-09-01', 'APPROVED', 'Marcus Vance', 'Workspace Lead', 'Sprint LLM fine-tuning cluster', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO finance_expenses (title, category, amount, expense_date, status, submitted_by, approved_by, notes, created_at) " +
-                        "VALUES ('Figma Enterprise Annual License', 'SOFTWARE', 1800.00, '2026-08-25', 'APPROVED', 'Alex Rivera', 'Deepanshi Kaushal', 'Design team license renewal', CURRENT_TIMESTAMP)");
+                        "VALUES ('Figma Enterprise Annual License', 'SOFTWARE', 1800.00, '2026-08-25', 'APPROVED', 'Alex Rivera', 'Workspace Lead', 'Design team license renewal', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO finance_expenses (title, category, amount, expense_date, status, submitted_by, approved_by, notes, created_at) " +
                         "VALUES ('Security Audit & Penetration Testing', 'INFRASTRUCTURE', 4500.00, '2026-09-01', 'PENDING', 'Elena Rostova', NULL, 'SOC2 compliance pre-audit', CURRENT_TIMESTAMP)");
             }
@@ -475,11 +476,11 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
             // Documents Vault
             if (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM document_vault", Integer.class) == 0) {
                 jdbcTemplate.execute("INSERT INTO document_vault (file_name, file_type, file_size, file_url, category, uploaded_by, project_id, version, uploaded_at) " +
-                        "VALUES ('VortiQ_System_Architecture_Master_v2.pdf', 'PDF', '4.8 MB', '/docs/arch_v2.pdf', 'ARCHITECTURE', 'Deepanshi Kaushal', 1, 'v2.4', CURRENT_TIMESTAMP)");
+                        "VALUES ('VortiQ_System_Architecture_Master_v2.pdf', 'PDF', '4.8 MB', '/docs/arch_v2.pdf', 'ARCHITECTURE', 'Workspace Lead', 1, 'v2.4', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO document_vault (file_name, file_type, file_size, file_url, category, uploaded_by, project_id, version, uploaded_at) " +
                         "VALUES ('Enterprise_MSA_Contract_AcmeGlobal.docx', 'DOCX', '1.2 MB', '/docs/msa_acme.docx', 'CONTRACT', 'Sarah Chen', 1, 'v1.0', CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO document_vault (file_name, file_type, file_size, file_url, category, uploaded_by, project_id, version, uploaded_at) " +
-                        "VALUES ('Q3_Sprint_Velocity_and_Financial_Report.xlsx', 'XLSX', '850 KB', '/docs/q3_report.xlsx', 'REPORT', 'Deepanshi Kaushal', 1, 'v1.1', CURRENT_TIMESTAMP)");
+                        "VALUES ('Q3_Sprint_Velocity_and_Financial_Report.xlsx', 'XLSX', '850 KB', '/docs/q3_report.xlsx', 'REPORT', 'Workspace Lead', 1, 'v1.1', CURRENT_TIMESTAMP)");
             }
 
             // In-App Notifications
@@ -489,10 +490,19 @@ public class DataInitializer implements CommandLineRunner, DemoDataSeeder {
                 jdbcTemplate.execute("INSERT INTO notifications (user_id, title, message, type, link_url, is_read, created_at) " +
                         "VALUES (1, 'Project Risk Alert', 'AI Engine flagged Cloud & Infrastructure project risk at 35%', 'PROJECT_RISK', '/projects', false, CURRENT_TIMESTAMP)");
                 jdbcTemplate.execute("INSERT INTO notifications (user_id, title, message, type, link_url, is_read, created_at) " +
-                        "VALUES (1, 'Expense Approved', 'Figma Enterprise Annual License was approved by Deepanshi Kaushal', 'SYSTEM', '/erp/finance', true, CURRENT_TIMESTAMP)");
+                        "VALUES (1, 'Expense Approved', 'Figma Enterprise Annual License was approved by Workspace Lead', 'SYSTEM', '/erp/finance', true, CURRENT_TIMESTAMP)");
             }
         } catch (Exception e) {
             System.out.println(">>> Info: ERP Data seeding note: " + e.getMessage());
+        }
+    }
+
+    private void sanitizeLegacyPersonalNames() {
+        try {
+            jdbcTemplate.update("UPDATE tasks SET assignee = 'Workspace Lead' WHERE LOWER(assignee) LIKE '%deepanshi%'");
+            jdbcTemplate.update("UPDATE discussions SET author_name = 'Workspace Lead', author_email = 'lead@vortiq.com' WHERE LOWER(author_name) LIKE '%deepanshi%'");
+            jdbcTemplate.update("UPDATE discussion_replies SET content = 'Totally agree! This makes the UI feel native and hyper-responsive, especially on mobile devices.' WHERE LOWER(content) LIKE '%deepanshi%'");
+        } catch (Exception ignored) {
         }
     }
 

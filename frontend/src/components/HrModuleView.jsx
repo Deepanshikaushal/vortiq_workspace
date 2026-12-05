@@ -26,7 +26,7 @@ export default function HrModuleView({ currentUser }) {
   // Apply Leave Modal State
   const [showApplyLeaveModal, setShowApplyLeaveModal] = useState(false);
   const [newLeave, setNewLeave] = useState({
-    employeeName: currentUser?.name || 'Deepanshi Kaushal',
+    employeeName: currentUser?.name || 'Workspace User',
     employeeId: currentUser?.id || 1,
     leaveType: 'ANNUAL',
     startDate: '',
@@ -88,7 +88,7 @@ export default function HrModuleView({ currentUser }) {
       });
       if (res.ok) {
         setShowApplyLeaveModal(false);
-        setNewLeave({ employeeName: currentUser?.name || 'Deepanshi Kaushal', employeeId: 1, leaveType: 'ANNUAL', startDate: '', endDate: '', daysCount: 1, reason: '' });
+        setNewLeave({ employeeName: currentUser?.name || 'Workspace User', employeeId: 1, leaveType: 'ANNUAL', startDate: '', endDate: '', daysCount: 1, reason: '' });
         fetchHrData();
       }
     } catch (err) {

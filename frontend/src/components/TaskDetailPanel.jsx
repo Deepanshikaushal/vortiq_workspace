@@ -216,7 +216,7 @@ export default function TaskDetailPanel({
     playClickSound();
     const newComment = {
       id: `cm-${Date.now()}`,
-      author: 'Deepanshi Kaushal',
+      author: 'Workspace Lead',
       avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=140&auto=format&fit=crop&q=80',
       text: newCommentText.trim(),
       createdAt: 'Just now',
@@ -225,7 +225,7 @@ export default function TaskDetailPanel({
     const updatedComments = [...comments, newComment];
     const updatedHistory = [
       ...activityHistory,
-      { id: `act-${Date.now()}`, user: 'Deepanshi Kaushal', action: 'posted a comment', timestamp: 'Just now' }
+      { id: `act-${Date.now()}`, user: 'Workspace Lead', action: 'posted a comment', timestamp: 'Just now' }
     ];
     setComments(updatedComments);
     setActivityHistory(updatedHistory);
@@ -271,7 +271,7 @@ export default function TaskDetailPanel({
     const updated = [...attachments, newAtt];
     const updatedHistory = [
       ...activityHistory,
-      { id: `act-${Date.now()}`, user: 'Deepanshi Kaushal', action: `attached file ${chosen.name}`, timestamp: 'Just now' }
+      { id: `act-${Date.now()}`, user: 'Workspace Lead', action: `attached file ${chosen.name}`, timestamp: 'Just now' }
     ];
     setAttachments(updated);
     setActivityHistory(updatedHistory);
@@ -605,7 +605,7 @@ export default function TaskDetailPanel({
                 }}
               >
                 <option value="">Unassigned</option>
-                <option value="Deepanshi Kaushal">Deepanshi Kaushal</option>
+                <option value="Workspace Lead">Workspace Lead</option>
                 <option value="Sarah Chen">Sarah Chen</option>
                 <option value="Marcus Vance">Marcus Vance</option>
                 <option value="Alex Rivera">Alex Rivera</option>

@@ -141,7 +141,7 @@ export default function TaskWorkspace({
       status: initialStatus,
       priority: 'MEDIUM',
       category: 'Frontend',
-      assignee: currentUser?.name || 'Deepanshi Kaushal',
+      assignee: currentUser?.name || 'Workspace User',
       dueDate: new Date().toISOString().split('T')[0],
       estimatedTime: '45m',
       projectId: projects[0]?.id || 1,

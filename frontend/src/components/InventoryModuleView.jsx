@@ -84,7 +84,7 @@ export default function InventoryModuleView({ currentUser }) {
         body: JSON.stringify({
           ...newMovement,
           itemName: targetItem ? targetItem.name : 'Asset Item',
-          handledBy: currentUser?.name || 'Deepanshi Kaushal'
+          handledBy: currentUser?.name || 'Workspace User'
         })
       });
       if (res.ok) {

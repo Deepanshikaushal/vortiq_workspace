@@ -453,8 +453,9 @@ export default function AiBotWidget({
             className="ai-bot-launcher-btn"
             title="Open VortiQ AI Assistant"
             style={{
-              height: '48px',
-              padding: '0 1.15rem',
+              width: 'auto',
+              height: '44px',
+              padding: '0 0.95rem',
               borderRadius: '9999px',
               background: 'linear-gradient(135deg, #334155 0%, #1e293b 100%)',
               color: '#f8fafc',
@@ -462,15 +463,16 @@ export default function AiBotWidget({
               boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.6rem',
+              gap: '0.5rem',
               cursor: 'pointer',
               fontWeight: 700,
-              fontSize: '0.85rem',
+              fontSize: '0.8rem',
+              whiteSpace: 'nowrap',
               transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)'
             }}
           >
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <Sparkles size={18} className="animate-spin-slow" style={{ color: '#94a3b8' }} />
+              <Sparkles size={16} className="animate-spin-slow" style={{ color: '#94a3b8' }} />
               <span
                 style={{
                   position: 'absolute',
@@ -485,8 +487,9 @@ export default function AiBotWidget({
             </div>
             <span>VortiQ AI Bot</span>
             <span
+              className="desktop-only"
               style={{
-                fontSize: '0.65rem',
+                fontSize: '0.625rem',
                 textTransform: 'uppercase',
                 background: 'rgba(0, 0, 0, 0.25)',
                 padding: '0.15rem 0.45rem',

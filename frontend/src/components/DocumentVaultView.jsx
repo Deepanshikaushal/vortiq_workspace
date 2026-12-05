@@ -54,7 +54,7 @@ export default function DocumentVaultView({ currentUser }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...newDoc,
-          uploadedBy: currentUser?.name || 'Deepanshi Kaushal',
+          uploadedBy: currentUser?.name || 'Workspace User',
           projectId: 1
         })
       });

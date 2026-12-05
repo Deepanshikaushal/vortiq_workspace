@@ -19,7 +19,7 @@ const INITIAL_AUTOMATIONS = [
     name: 'Auto-Assign Urgent Tasks to Team Lead',
     description: 'When any task priority is marked as URGENT, automatically reassign to Tech Lead and dispatch SMS/webhook notification.',
     trigger: 'Task Priority Updated -> URGENT',
-    action: 'Assign to Deepanshi Kaushal & Send Alert',
+    action: 'Assign to Workspace Lead & Send Alert',
     isActive: true,
     executionsCount: 38,
     lastRun: '14m ago',

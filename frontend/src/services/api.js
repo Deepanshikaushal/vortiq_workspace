@@ -35,9 +35,9 @@ const INITIAL_DEMO_USERS = [
   },
   {
     id: 1,
-    username: 'deepanshi',
-    name: 'Deepanshi Kaushal',
-    email: 'deepanshi@vortiq.com',
+    username: 'lead',
+    name: 'Workspace Lead',
+    email: 'lead@vortiq.com',
     phone: '+1 (555) 019-2834',
     department: 'Engineering & Development',
     bio: 'Lead Engineer & Workspace Owner. Architecting high-throughput Spring Boot & React platforms.',
@@ -126,10 +126,25 @@ export function getStoredAllUsers() {
       return INITIAL_DEMO_USERS;
     }
 
-    // Merge in any missing demo profiles into the local list
-    const existingEmails = new Set(parsed.map(u => (u.email || '').toLowerCase().trim()));
-    let updated = [...parsed];
+    // Sanitize any legacy personal demo entries cached in localStorage
     let hasChanged = false;
+    const sanitized = parsed.map((u) => {
+      const combined = `${u?.username || ''} ${u?.name || ''} ${u?.email || ''}`.toLowerCase();
+      if (combined.includes('deepanshi') || combined.includes('kaushal')) {
+        hasChanged = true;
+        return {
+          ...u,
+          username: 'lead',
+          name: 'Workspace Lead',
+          email: 'lead@vortiq.com'
+        };
+      }
+      return u;
+    });
+
+    // Merge in any missing demo profiles into the local list
+    const existingEmails = new Set(sanitized.map(u => (u.email || '').toLowerCase().trim()));
+    let updated = [...sanitized];
     for (const demoU of INITIAL_DEMO_USERS) {
       if (!existingEmails.has(demoU.email.toLowerCase().trim())) {
         updated.push(demoU);
@@ -235,7 +250,7 @@ const INITIAL_DEMO_TASKS = [
     status: 'IN_PROGRESS',
     priority: 'HIGH',
     category: 'Frontend',
-    assignee: 'Deepanshi Kaushal',
+    assignee: 'Workspace Lead',
     dueDate: '2026-10-02',
     estimatedTime: '1h 30m',
     projectId: 1,
@@ -260,7 +275,7 @@ const INITIAL_DEMO_TASKS = [
       }
     ],
     activityHistory: [
-      { id: 'act-1-1', user: 'Deepanshi Kaushal', action: 'moved status from TODO to IN_PROGRESS', timestamp: 'Today 09:30' },
+      { id: 'act-1-1', user: 'Workspace Lead', action: 'moved status from TODO to IN_PROGRESS', timestamp: 'Today 09:30' },
       { id: 'act-1-2', user: 'Alex Rivera', action: 'added comment and attached design_specs_v3.pdf', timestamp: '1 hour ago' }
     ],
     dependencies: [
@@ -346,7 +361,7 @@ const INITIAL_DEMO_TASKS = [
     status: 'TODO',
     priority: 'MEDIUM',
     category: 'Frontend',
-    assignee: 'Deepanshi Kaushal',
+    assignee: 'Workspace Lead',
     dueDate: '2026-10-04',
     estimatedTime: '1h 00m',
     projectId: 1,
@@ -359,7 +374,7 @@ const INITIAL_DEMO_TASKS = [
     attachments: [],
     comments: [],
     activityHistory: [
-      { id: 'act-4-1', user: 'Deepanshi Kaushal', action: 'created task', timestamp: 'Yesterday' }
+      { id: 'act-4-1', user: 'Workspace Lead', action: 'created task', timestamp: 'Yesterday' }
     ],
     dependencies: [
       { id: 'dep-4-1', taskId: 1, taskTitle: 'Design Glassmorphic UI Components & Design Tokens', type: 'BLOCKED_BY' },
@@ -580,10 +595,30 @@ export function setAuthToken(token) {
   }
 }
 
+export function sanitizeStoredUser(user) {
+  if (!user || typeof user !== 'object') return user;
+  const combined = `${user.username || ''} ${user.name || ''} ${user.email || ''}`.toLowerCase();
+  if (combined.includes('deepanshi') || combined.includes('kaushal')) {
+    return {
+      ...user,
+      username: 'user',
+      name: 'User',
+      email: 'user@vortiq.com'
+    };
+  }
+  return user;
+}
+
 export function getStoredUser() {
   try {
     const data = localStorage.getItem(USER_KEY);
-    return data ? JSON.parse(data) : null;
+    if (!data) return null;
+    const parsed = JSON.parse(data);
+    const cleaned = sanitizeStoredUser(parsed);
+    if (cleaned !== parsed) {
+      localStorage.setItem(USER_KEY, JSON.stringify(cleaned));
+    }
+    return cleaned;
   } catch (e) {
     return null;
   }
@@ -871,7 +906,7 @@ export async function getCurrentUser() {
     if (!res.ok) {
       return getStoredUser();
     }
-    const user = await res.json();
+    const user = sanitizeStoredUser(await res.json());
     setStoredUser(user);
     return user;
   } catch (err) {
@@ -884,11 +919,11 @@ export async function getUserProfile() {
   try {
     const res = await fetch(`${API_BASE_URL}/users/profile`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error('Failed to fetch user profile');
-    const user = await res.json();
+    const user = sanitizeStoredUser(await res.json());
     setStoredUser(user);
     return user;
   } catch (err) {
-    return getStoredUser() || { name: 'Deepanshi Kaushal', email: 'deepanshi@vortiq.com', bio: 'Workspace Owner' };
+    return getStoredUser() || { name: 'User', email: 'user@vortiq.com', bio: 'Workspace Member' };
   }
 }
 
@@ -1084,7 +1119,7 @@ export async function fetchWorkspaceMembers(workspaceId) {
     return res.json();
   } catch (err) {
     return [
-      { id: 1, userId: 1, username: 'deepanshi', name: 'Deepanshi Kaushal', email: 'deepanshi@vortiq.com', role: 'OWNER' },
+      { id: 1, userId: 1, username: 'lead', name: 'Workspace Lead', email: 'lead@vortiq.com', role: 'OWNER' },
       { id: 2, userId: 2, username: 'sarah', name: 'Sarah Chen', email: 'sarah@vortiq.com', role: 'MEMBER' },
       { id: 3, userId: 3, username: 'marcus', name: 'Marcus Vance', email: 'marcus@vortiq.com', role: 'MEMBER' }
     ];
@@ -1482,8 +1517,8 @@ const INITIAL_DEMO_DISCUSSIONS = [
     id: 1,
     workspaceId: 1,
     authorId: 1,
-    authorName: 'Deepanshi Kaushal',
-    authorEmail: 'deepanshi@vortiq.com',
+    authorName: 'Workspace Lead',
+    authorEmail: 'lead@vortiq.com',
     authorAvatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=140&auto=format&fit=crop&q=80',
     authorDepartment: 'Engineering & Development',
     title: '💡 Proposal: Optimistic UI state updates for faster mobile responsiveness',
@@ -1499,7 +1534,7 @@ const INITIAL_DEMO_DISCUSSIONS = [
         authorEmail: 'sarah@vortiq.com',
         authorAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=140&auto=format&fit=crop&q=80',
         authorDepartment: 'Product & Strategy',
-        content: 'Totally agree Deepanshi! This makes the UI feel native and hyper-responsive, especially on mobile devices.',
+        content: 'Totally agree! This makes the UI feel native and hyper-responsive, especially on mobile devices.',
         createdAt: new Date(Date.now() - 3600000 * 3).toISOString()
       }
     ]

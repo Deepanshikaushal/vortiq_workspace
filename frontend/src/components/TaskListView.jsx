@@ -382,7 +382,7 @@ export default function TaskListView({
                     }}
                   >
                     <option value="" style={{ background: '#0c101a', color: '#64748b' }}>Unassigned</option>
-                    <option value="Deepanshi Kaushal" style={{ background: '#0c101a', color: '#f8fafc' }}>Deepanshi Kaushal</option>
+                    <option value="Workspace Lead" style={{ background: '#0c101a', color: '#f8fafc' }}>Workspace Lead</option>
                     <option value="Sarah Chen" style={{ background: '#0c101a', color: '#f8fafc' }}>Sarah Chen</option>
                     <option value="Marcus Vance" style={{ background: '#0c101a', color: '#f8fafc' }}>Marcus Vance</option>
                     <option value="Alex Rivera" style={{ background: '#0c101a', color: '#f8fafc' }}>Alex Rivera</option>

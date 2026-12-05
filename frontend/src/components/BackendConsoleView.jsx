@@ -55,11 +55,11 @@ export default function BackendConsoleView({ currentUser }) {
   const [adminLogs, setAdminLogs] = useState([
     { id: 1, time: '05:53:23', level: 'INFO', message: 'VortiQApplication started in 12.076 seconds (JVM 24.0.1)' },
     { id: 2, time: '05:53:23', level: 'INFO', message: 'H2 database sequence resync executed for all primary keys' },
-    { id: 3, time: '05:53:23', level: 'INFO', message: 'DataInitializer completed: Seeded admin, user, deepanshi, and ERP tables' },
+    { id: 3, time: '05:53:23', level: 'INFO', message: 'DataInitializer completed: Seeded admin, user, lead, and ERP tables' },
     { id: 4, time: '05:54:46', level: 'SUCCESS', message: 'GET / returned HTTP 200 OK — Embedded React SPA served via PathResourceResolver' },
     { id: 5, time: '05:55:01', level: 'AUTH', message: 'POST /api/auth/login — User admin@vortiq.com authenticated with ROLE_ADMIN' },
     { id: 6, time: '05:55:10', level: 'AUTH', message: 'POST /api/auth/login — User user@vortiq.com authenticated with ROLE_MEMBER' },
-    { id: 7, time: '05:55:17', level: 'AUTH', message: 'POST /api/auth/login — User deepanshi@vortiq.com authenticated with ROLE_OWNER' }
+    { id: 7, time: '05:55:17', level: 'AUTH', message: 'POST /api/auth/login — User lead@vortiq.com authenticated with ROLE_OWNER' }
   ]);
 
   const [isSeeding, setIsSeeding] = useState(false);

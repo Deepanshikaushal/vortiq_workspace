@@ -209,11 +209,11 @@ export default function App() {
       } else {
         setCurrentUser({
           id: 1,
-          username: 'deepanshi',
-          name: 'Deepanshi Kaushal',
-          email: 'deepanshi@vortiq.com',
+          username: 'user',
+          name: 'User',
+          email: 'user@vortiq.com',
           role: 'OWNER',
-          department: 'Engineering Lead'
+          department: 'Workspace Operations'
         });
       }
     }
@@ -735,10 +735,10 @@ export default function App() {
         onClick={() => handleOpenCreate('TODO')}
         style={{
           position: 'fixed',
-          bottom: '1.5rem',
-          right: '1.5rem',
-          width: '46px',
-          height: '46px',
+          bottom: '4.5rem',
+          right: '1rem',
+          width: '44px',
+          height: '44px',
           borderRadius: '50%',
           zIndex: 80,
           boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',

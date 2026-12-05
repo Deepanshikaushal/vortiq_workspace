@@ -108,10 +108,11 @@ export default function CommandCenter({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  // Dynamic user name and time-aware greeting
-  const userName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Alex';
-  const currentHour = new Date().getHours();
-  const timeGreeting = currentHour < 12 ? 'Good morning' : currentHour < 17 ? 'Good afternoon' : 'Good evening';
+  // Dynamic user name and universal greeting
+  const rawFirst = currentUser?.name ? currentUser.name.split(' ')[0] : '';
+  const userName = !rawFirst || /deepanshi|kaushal/i.test(rawFirst) || /deepanshi|kaushal/i.test(currentUser?.username || '')
+    ? 'User'
+    : rawFirst;
 
   // 1. FOCUS NOW Task Intelligence
   // Finds the most critical urgent or in-progress task
@@ -215,9 +216,12 @@ export default function CommandCenter({
 
     return list.map((p, idx) => {
       const pTasks = tasks.filter((t) => String(t.projectId) === String(p.id));
-      const completed = pTasks.filter((t) => t.status === 'COMPLETED').length;
-      const total = pTasks.length || (idx === 0 ? 24 : idx === 1 ? 16 : 12);
-      const progressPercent = total > 0 ? Math.round(((completed || (idx === 0 ? 18 : idx === 1 ? 11 : 9)) / total) * 100) : 75;
+      const hasRealTasks = pTasks.length > 0;
+      const completedCount = hasRealTasks
+        ? pTasks.filter((t) => t.status === 'COMPLETED').length
+        : (idx === 0 ? 18 : idx === 1 ? 11 : 9);
+      const total = hasRealTasks ? pTasks.length : (idx === 0 ? 24 : idx === 1 ? 16 : 12);
+      const progressPercent = total > 0 ? Math.min(100, Math.round((completedCount / total) * 100)) : 0;
 
       const blockedCount = idx === 0 ? 1 : 0;
       const healthStatus = blockedCount > 0 ? 'AT_RISK' : progressPercent >= 70 ? 'HEALTHY' : 'ON_TRACK';
@@ -227,7 +231,7 @@ export default function CommandCenter({
         name: p.name,
         color: p.colorCode || '#6366f1',
         progress: progressPercent,
-        completedCount: completed || (idx === 0 ? 18 : idx === 1 ? 11 : 9),
+        completedCount,
         totalCount: total,
         blockedTasks: blockedCount,
         deadlineStatus: idx === 0 ? 'Milestone in 2d' : idx === 1 ? 'Milestone in 5d' : 'On Schedule',
@@ -321,12 +325,12 @@ export default function CommandCenter({
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '12px',
-        padding: '12px 16px',
+        padding: '14px 16px',
         backgroundColor: '#0e1422',
         borderRadius: '6px',
         border: '1px solid #1a2336'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0, flex: '1 1 260px' }}>
           <div style={{
             width: '32px',
             height: '32px',
@@ -337,13 +341,14 @@ export default function CommandCenter({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            flexShrink: 0
+            flexShrink: 0,
+            marginTop: '2px'
           }}>
             <Target size={17} />
           </div>
 
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <h1 style={{
                 fontSize: '1.125rem',
                 fontWeight: 700,
@@ -352,7 +357,7 @@ export default function CommandCenter({
                 letterSpacing: '-0.01em',
                 fontFamily: 'var(--font-main)'
               }}>
-                {timeGreeting}, {userName}
+                Hello, {userName}
               </h1>
               <span style={{
                 fontSize: '0.625rem',
@@ -362,13 +367,15 @@ export default function CommandCenter({
                 color: '#818cf8',
                 backgroundColor: 'rgba(99, 102, 241, 0.1)',
                 border: '1px solid rgba(99, 102, 241, 0.25)',
-                padding: '1px 6px',
-                borderRadius: '3px'
+                padding: '2px 7px',
+                borderRadius: '3px',
+                whiteSpace: 'nowrap',
+                flexShrink: 0
               }}>
                 Command Center
               </span>
             </div>
-            <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: '2px 0 0' }}>
+            <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: '4px 0 0', lineHeight: 1.45 }}>
               Here's what needs your attention. <span style={{ color: '#cbd5e1' }}>4 priority items · Peak efficiency window</span>
             </p>
           </div>
@@ -485,7 +492,7 @@ export default function CommandCenter({
       }}>
         {/* Top Tag & Recommendation Indicator */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
             <div style={{
               display: 'flex',
               alignItems: 'center',
@@ -493,14 +500,15 @@ export default function CommandCenter({
               fontSize: '0.6875rem',
               fontWeight: 700,
               textTransform: 'uppercase',
-              letterSpacing: '0.06em',
+              letterSpacing: '0.05em',
               color: '#818cf8',
               backgroundColor: 'rgba(99, 102, 241, 0.1)',
               border: '1px solid rgba(99, 102, 241, 0.25)',
               padding: '2px 7px',
-              borderRadius: '3px'
+              borderRadius: '3px',
+              maxWidth: '100%'
             }}>
-              <Zap size={12} />
+              <Zap size={12} style={{ flexShrink: 0 }} />
               <span>FOCUS NOW · TOP RECOMMENDATION</span>
             </div>
 
@@ -546,12 +554,12 @@ export default function CommandCenter({
           gap: '16px',
           flexWrap: 'wrap'
         }}>
-          <div style={{ flex: 1, minWidth: '280px' }}>
+          <div style={{ flex: '1 1 260px', minWidth: 0, width: '100%' }}>
             <h2 style={{
               fontSize: '1.05rem',
               fontWeight: 700,
               color: '#f8fafc',
-              margin: '0 0 6px',
+              margin: '0 0 8px',
               lineHeight: 1.35,
               letterSpacing: '-0.01em'
             }}>
@@ -559,7 +567,7 @@ export default function CommandCenter({
             </h2>
 
             {/* Context Metadata Row */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', fontSize: '0.75rem', color: '#94a3b8' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px 14px', flexWrap: 'wrap', fontSize: '0.75rem', color: '#94a3b8' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                 <span style={{ color: '#64748b' }}>Project:</span>
                 <span style={{ color: '#f1f5f9', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -568,14 +576,10 @@ export default function CommandCenter({
                 </span>
               </div>
 
-              <span>·</span>
-
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <Clock size={12} color="#f59e0b" />
                 <span style={{ color: '#cbd5e1' }}>{focusNowTask.deadline}</span>
               </div>
-
-              <span>·</span>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <span style={{ color: '#64748b' }}>Estimated:</span>
@@ -694,7 +698,7 @@ export default function CommandCenter({
       }} className="workspace-main-grid">
 
         {/* LEFT COLUMN: UP NEXT TIMELINE & PROJECT PULSE */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0 }}>
 
           {/* 1. UP NEXT - Chronological Timeline of Upcoming Work */}
           <div style={{
@@ -704,11 +708,12 @@ export default function CommandCenter({
             padding: '14px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px'
+            gap: '10px',
+            minWidth: 0
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Clock size={15} color="#818cf8" />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', minWidth: 0 }}>
+                <Clock size={15} color="#818cf8" style={{ flexShrink: 0 }} />
                 <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>
                   UP NEXT
                 </h3>
@@ -724,7 +729,9 @@ export default function CommandCenter({
                 backgroundColor: '#090d16',
                 border: '1px solid #1a2336',
                 padding: '2px 6px',
-                borderRadius: '3px'
+                borderRadius: '3px',
+                whiteSpace: 'nowrap',
+                flexShrink: 0
               }}>
                 4 Blocks Scheduled
               </span>
@@ -737,72 +744,58 @@ export default function CommandCenter({
                 return (
                   <div
                     key={item.id}
+                    className="up-next-row"
                     onClick={() => { playClickSound(); onNavigate?.('calendar'); }}
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 12px',
                       backgroundColor: isActive ? '#131b2e' : '#0c101a',
-                      borderRadius: '4px',
-                      border: isActive ? '1px solid rgba(99, 102, 241, 0.4)' : '1px solid #1a2336',
-                      cursor: 'pointer',
-                      transition: 'border-color 0.12s ease'
+                      border: isActive ? '1px solid rgba(99, 102, 241, 0.4)' : '1px solid #1a2336'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-                      {/* Time Block Stamp */}
-                      <div style={{
-                        fontSize: '0.72rem',
-                        fontWeight: 600,
-                        color: isActive ? '#818cf8' : '#94a3b8',
-                        fontFamily: 'var(--font-mono)',
-                        minWidth: '90px'
-                      }}>
-                        {item.timeRange}
+                    <div className="up-next-left">
+                      {/* Time Block Stamp & Status dot */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                        <div
+                          className="up-next-time"
+                          style={{ color: isActive ? '#818cf8' : '#94a3b8' }}
+                        >
+                          {item.timeRange}
+                        </div>
+
+                        <div style={{
+                          width: '6px',
+                          height: '6px',
+                          borderRadius: '50%',
+                          backgroundColor: isActive ? '#10b981' : '#6366f1',
+                          flexShrink: 0
+                        }} />
                       </div>
 
-                      {/* Status indicator dot (No glowing halo) */}
-                      <div style={{
-                        width: '6px',
-                        height: '6px',
-                        borderRadius: '50%',
-                        backgroundColor: isActive ? '#10b981' : '#6366f1',
-                        flexShrink: 0
-                      }} />
-
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{
-                          fontSize: '0.8125rem',
-                          fontWeight: 600,
-                          color: isActive ? '#f8fafc' : '#e2e8f0',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}>
+                      <div style={{ minWidth: 0, flex: 1, width: '100%' }}>
+                        <div
+                          className="up-next-title"
+                          style={{ color: isActive ? '#f8fafc' : '#e2e8f0' }}
+                        >
                           {item.title}
                         </div>
-                        <div style={{ fontSize: '0.6875rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '1px' }}>
+                        <div style={{ fontSize: '0.6875rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px 8px', flexWrap: 'wrap', marginTop: '2px' }}>
                           <span>{item.project}</span>
                           {item.participants && (
-                            <>
-                              <span>·</span>
-                              <span>with {item.participants.join(', ')}</span>
-                            </>
+                            <span style={{ color: '#94a3b8' }}>with {item.participants.join(', ')}</span>
                           )}
                         </div>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                    <div className="up-next-tag" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span style={{
                         fontSize: '0.625rem',
                         fontWeight: 600,
-                        padding: '1px 5px',
+                        padding: '2px 6px',
                         borderRadius: '3px',
                         backgroundColor: '#090d16',
                         color: isActive ? '#818cf8' : '#94a3b8',
-                        border: '1px solid #1a2336'
+                        border: '1px solid #1a2336',
+                        whiteSpace: 'nowrap'
                       }}>
                         {item.tag}
                       </span>
@@ -823,9 +816,9 @@ export default function CommandCenter({
             flexDirection: 'column',
             gap: '10px'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Activity size={15} color="#10b981" />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', minWidth: 0 }}>
+                <Activity size={15} color="#10b981" style={{ flexShrink: 0 }} />
                 <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>
                   PROJECT PULSE
                 </h3>
@@ -870,9 +863,9 @@ export default function CommandCenter({
                       transition: 'border-color 0.12s ease'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: proj.color }} />
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px', flexWrap: 'wrap', gap: '6px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                        <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: proj.color, flexShrink: 0 }} />
                         <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#f1f5f9' }}>
                           {proj.name}
                         </span>
@@ -920,12 +913,10 @@ export default function CommandCenter({
                       fontSize: '0.6875rem',
                       color: '#64748b',
                       flexWrap: 'wrap',
-                      gap: '4px'
+                      gap: '4px 12px'
                     }}>
                       <span>{proj.completedCount}/{proj.totalCount} tasks ({proj.progress}%)</span>
-                      <span>·</span>
                       <span style={{ color: isAtRisk ? '#f59e0b' : '#94a3b8' }}>{proj.deadlineStatus}</span>
-                      <span>·</span>
                       <span>{proj.recentActivity}</span>
                     </div>
                   </div>
@@ -937,7 +928,7 @@ export default function CommandCenter({
         </div>
 
         {/* RIGHT COLUMN: ATTENTION REQUIRED + FLOW SCORE */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0 }}>
 
           {/* 3. ATTENTION REQUIRED: Critical Exceptions Engine */}
           <div style={{
@@ -947,9 +938,10 @@ export default function CommandCenter({
             padding: '14px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px'
+            gap: '10px',
+            minWidth: 0
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <ShieldAlert size={15} color="#ef4444" />
                 <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>

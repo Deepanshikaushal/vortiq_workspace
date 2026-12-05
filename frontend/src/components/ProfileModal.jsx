@@ -30,7 +30,7 @@ const DEPARTMENTS = [
 ];
 
 const AVATAR_PRESETS = [
-  { id: 1, name: 'Deepanshi', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=140&auto=format&fit=crop&q=80' },
+  { id: 1, name: 'Lead', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=140&auto=format&fit=crop&q=80' },
   { id: 2, name: 'Sarah', url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=140&auto=format&fit=crop&q=80' },
   { id: 3, name: 'Marcus', url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=140&auto=format&fit=crop&q=80' },
   { id: 4, name: 'Alex', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=140&auto=format&fit=crop&q=80' },

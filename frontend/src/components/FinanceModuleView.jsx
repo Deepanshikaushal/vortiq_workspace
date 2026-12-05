@@ -50,7 +50,7 @@ export default function FinanceModuleView({ currentUser }) {
       const res = await fetch(`${API_BASE}/expenses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...newExpense, submittedBy: currentUser?.name || 'Deepanshi Kaushal' })
+        body: JSON.stringify({ ...newExpense, submittedBy: currentUser?.name || 'Workspace User' })
       });
       if (res.ok) {
         setShowAddExpenseModal(false);

@@ -47,7 +47,7 @@ const DEPARTMENTS = [
 ];
 
 const AVATAR_PRESETS = [
-  { id: 1, name: 'Deepanshi', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=140&auto=format&fit=crop&q=80' },
+  { id: 1, name: 'Lead', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=140&auto=format&fit=crop&q=80' },
   { id: 2, name: 'Sarah', url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=140&auto=format&fit=crop&q=80' },
   { id: 3, name: 'Marcus', url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=140&auto=format&fit=crop&q=80' },
   { id: 4, name: 'Alex', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=140&auto=format&fit=crop&q=80' },
@@ -402,7 +402,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                     type="email"
                     required
                     className="form-input"
-                    placeholder="deepanshi@vortiq.com"
+                    placeholder="user@vortiq.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     style={{ paddingLeft: '2.4rem' }}
@@ -519,13 +519,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                 <button
                   type="button"
                   onClick={() => {
-                    setEmail('deepanshi@vortiq.com');
+                    setEmail('lead@vortiq.com');
                     setPassword('Password123!');
                   }}
                   style={{
                     width: '100%',
-                    background: email === 'deepanshi@vortiq.com' ? 'rgba(236, 72, 153, 0.2)' : 'var(--bg-tertiary, rgba(255,255,255,0.03))',
-                    border: email === 'deepanshi@vortiq.com' ? '1px solid #ec4899' : '1px solid var(--border-color)',
+                    background: email === 'lead@vortiq.com' ? 'rgba(236, 72, 153, 0.2)' : 'var(--bg-tertiary, rgba(255,255,255,0.03))',
+                    border: email === 'lead@vortiq.com' ? '1px solid #ec4899' : '1px solid var(--border-color)',
                     borderRadius: '8px',
                     padding: '0.4rem 0.65rem',
                     textAlign: 'left',
@@ -540,8 +540,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                     👑
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-                    <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-primary)' }}>Workspace Owner (Deepanshi Kaushal)</div>
-                    <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>deepanshi@vortiq.com</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-primary)' }}>Workspace Owner (Workspace Lead)</div>
+                    <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>lead@vortiq.com</div>
                   </div>
                 </button>
               </div>
@@ -670,7 +670,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                         type="text"
                         required
                         className="form-input"
-                        placeholder="Deepanshi Kaushal"
+                        placeholder="Alex Morgan"
                         value={name}
                         onChange={(e) => {
                           setName(e.target.value);
@@ -688,7 +688,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                       <input
                         type="text"
                         className="form-input"
-                        placeholder="deepanshi"
+                        placeholder="alex_morgan"
                         value={username}
                         onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, '_'))}
                         style={{ paddingLeft: '2.4rem' }}
@@ -706,7 +706,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                       type="email"
                       required
                       className="form-input"
-                      placeholder="deepanshi@vortiq.com"
+                      placeholder="user@vortiq.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       style={{ paddingLeft: '2.4rem' }}
@@ -910,7 +910,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
                       type={forgotChannel === 'EMAIL' ? 'email' : 'tel'}
                       required
                       className="form-input"
-                      placeholder={forgotChannel === 'EMAIL' ? 'deepanshi@vortiq.com' : '+1 (555) 019-2834'}
+                      placeholder={forgotChannel === 'EMAIL' ? 'user@vortiq.com' : '+1 (555) 019-2834'}
                       value={forgotIdentifier}
                       onChange={(e) => setForgotIdentifier(e.target.value)}
                       style={{ paddingLeft: '2.4rem' }}

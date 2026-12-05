@@ -8,22 +8,25 @@ export default function MetricsOverview({ stats, currentUser, isMyTasksOnly = fa
 
   return (
     <div
+      className="metrics-overview-bar"
       style={{
         backgroundColor: '#0c101a',
         border: '1px solid #1a2336',
         borderRadius: '5px',
-        height: '38px',
+        minHeight: '38px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0 12px',
+        flexWrap: 'wrap',
+        gap: '8px 14px',
+        padding: '6px 12px',
         marginBottom: '12px',
         fontSize: '0.75rem',
         userSelect: 'none'
       }}
     >
       {/* Left: Dense Telemetry Chips */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px 14px', minWidth: 0, flexWrap: 'wrap' }}>
         {/* Scope Pill */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#f1f5f9', fontWeight: 600 }}>
           {isMember ? <User size={13} color="#818cf8" /> : <Layers size={13} color="#818cf8" />}
@@ -41,10 +44,10 @@ export default function MetricsOverview({ stats, currentUser, isMyTasksOnly = fa
           </span>
         </div>
 
-        <div style={{ width: '1px', height: '14px', backgroundColor: '#1a2336' }} />
+        <div className="desktop-only" style={{ width: '1px', height: '14px', backgroundColor: '#1a2336' }} />
 
         {/* Status Counters */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px 12px', flexWrap: 'wrap' }}>
           {/* Todo */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#94a3b8' }}>
             <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#64748b' }} />

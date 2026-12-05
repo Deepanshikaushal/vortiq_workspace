@@ -103,7 +103,7 @@ export default function ProjectWorkspaceView({
       status: 'IN_PROGRESS',
       progress: 75,
       tasksCount: 6,
-      lead: 'Deepanshi Kaushal'
+      lead: 'Workspace Lead'
     },
     {
       id: 'ms-3',
@@ -133,7 +133,7 @@ export default function ProjectWorkspaceView({
       type: 'PDF',
       size: '2.4 MB',
       updatedAt: 'Yesterday 18:20',
-      author: 'Deepanshi Kaushal',
+      author: 'Workspace Lead',
       badge: 'Architecture'
     },
     {
@@ -169,7 +169,7 @@ export default function ProjectWorkspaceView({
   const teamWorkload = [
     {
       id: 'tm-1',
-      name: 'Deepanshi Kaushal',
+      name: 'Workspace Lead',
       role: 'Engineering Lead & Owner',
       avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=140&auto=format&fit=crop&q=80',
       activeTasksCount: 3,
@@ -224,7 +224,7 @@ export default function ProjectWorkspaceView({
     },
     {
       id: 'act-2',
-      user: 'Deepanshi Kaushal',
+      user: 'Workspace Lead',
       action: "transitioned 'Design Glassmorphic UI Components' to IN PROGRESS",
       time: '1 hour ago',
       type: 'TASK'
@@ -436,7 +436,7 @@ export default function ProjectWorkspaceView({
                 alt="Owner"
                 style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'cover' }}
               />
-              <span style={{ fontWeight: 700, color: '#f8fafc' }}>Deepanshi Kaushal</span>
+              <span style={{ fontWeight: 700, color: '#f8fafc' }}>Workspace Lead</span>
             </div>
           </div>
 

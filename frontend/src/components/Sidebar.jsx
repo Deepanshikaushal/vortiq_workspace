@@ -587,7 +587,7 @@ export default function Sidebar({
                 fontWeight: 700,
                 flexShrink: 0
               }}>
-                {(currentUser?.name || 'D')[0].toUpperCase()}
+                {(currentUser?.name || 'U')[0].toUpperCase()}
               </div>
 
               {!isSidebarCollapsed && (
@@ -600,7 +600,7 @@ export default function Sidebar({
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap'
                   }}>
-                    {currentUser?.name || 'Deepanshi Kaushal'}
+                    {currentUser?.name || 'User'}
                   </div>
                   <div style={{ fontSize: '0.65rem', color: '#64748b' }}>
                     {currentUser?.role ? currentUser.role.replace('ROLE_', '') : 'Lead'}

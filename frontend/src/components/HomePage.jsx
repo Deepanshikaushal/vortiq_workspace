@@ -160,72 +160,6 @@ export default function HomePage({ onOpenAuth, onOpenSignUp, onEnterApp, current
             </button>
           </div>
         </div>
-
-        {/* Live Interactive Preview Card */}
-        <div style={{ marginTop: '3.5rem', position: 'relative', zIndex: 1 }}>
-          <div className="glass-panel" style={{ padding: '1.25rem', borderRadius: '16px', border: '1px solid var(--border-color)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
-            
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444', display: 'inline-block', flexShrink: 0 }} />
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block', flexShrink: 0 }} />
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#10b981', display: 'inline-block', flexShrink: 0 }} />
-                <span style={{ marginLeft: '0.5rem', fontSize: '0.78rem', color: 'var(--text-muted)', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>flowvia.workspace.app/kanban-board</span>
-              </div>
-              <span className="badge badge-high" style={{ fontSize: '0.7rem', flexShrink: 0 }}>Interactive Preview</span>
-            </div>
-
-            {/* Kanban Column Mock preview */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1rem', textAlign: 'left' }}>
-              
-              {/* Column 1: TODO */}
-              <div style={{ background: 'var(--bg-tertiary)', borderRadius: '10px', padding: '0.85rem', border: '1px solid var(--border-color)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-muted)' }}>TO DO</span>
-                  <span style={{ background: 'rgba(255,255,255,0.1)', padding: '0.1rem 0.4rem', borderRadius: '4px', fontSize: '0.75rem' }}>2</span>
-                </div>
-                <div style={{ background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '8px', marginBottom: '0.5rem', border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: '0.825rem', fontWeight: 700, marginBottom: '0.35rem' }}>Integrate OTP Email Dispatch</div>
-                  <span className="badge badge-urgent" style={{ fontSize: '0.65rem' }}>URGENT</span>
-                </div>
-                <div style={{ background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: '0.825rem', fontWeight: 700, marginBottom: '0.35rem' }}>Setup Landing Page UI</div>
-                  <span className="badge badge-medium" style={{ fontSize: '0.65rem' }}>MEDIUM</span>
-                </div>
-              </div>
-
-              {/* Column 2: IN PROGRESS */}
-              <div style={{ background: 'var(--bg-tertiary)', borderRadius: '10px', padding: '0.85rem', border: '1px solid var(--border-color)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#38bdf8' }}>IN PROGRESS</span>
-                  <span style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', padding: '0.1rem 0.4rem', borderRadius: '4px', fontSize: '0.75rem' }}>1</span>
-                </div>
-                <div style={{ background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
-                  <div style={{ fontSize: '0.825rem', fontWeight: 700, marginBottom: '0.35rem' }}>Glassmorphic Kanban Drag & Drop</div>
-                  <span className="badge badge-high" style={{ fontSize: '0.65rem' }}>HIGH</span>
-                </div>
-              </div>
-
-              {/* Column 3: COMPLETED */}
-              <div style={{ background: 'var(--bg-tertiary)', borderRadius: '10px', padding: '0.85rem', border: '1px solid var(--border-color)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#10b981' }}>COMPLETED</span>
-                  <span style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', padding: '0.1rem 0.4rem', borderRadius: '4px', fontSize: '0.75rem' }}>2</span>
-                </div>
-                <div style={{ background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '8px', marginBottom: '0.5rem', border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: '0.825rem', fontWeight: 700, marginBottom: '0.35rem' }}>Spring Boot H2 Persistence</div>
-                  <span className="badge badge-low" style={{ fontSize: '0.65rem' }}>COMPLETED</span>
-                </div>
-                <div style={{ background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: '0.825rem', fontWeight: 700, marginBottom: '0.35rem' }}>LocalStorage Offline Caching</div>
-                  <span className="badge badge-low" style={{ fontSize: '0.65rem' }}>COMPLETED</span>
-                </div>
-              </div>
-
-            </div>
-
-          </div>
-        </div>
       </section>
 
       {/* Options & Features Grid Section */}
@@ -251,11 +185,11 @@ export default function HomePage({ onOpenAuth, onOpenSignUp, onEnterApp, current
               <span className="badge" style={{ background: 'rgba(100, 116, 139, 0.15)', color: '#94a3b8', fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>NEW</span>
             </h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.6, marginBottom: '1rem' }}>
-              Embedded AI assistant with voice input, Google Gemini integration, 1-click Kanban task creation, sprint velocity audits, and four specialized personas.
+              Embedded AI assistant with voice input, 1-click Kanban task creation, sprint velocity audits, and four specialized personas.
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', fontSize: '0.725rem' }}>Voice Speech</span>
-              <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', fontSize: '0.725rem' }}>Gemini 1.5</span>
+              <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', fontSize: '0.725rem' }}>Smart Copilot</span>
               <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', fontSize: '0.725rem' }}>1-Click Tasks</span>
             </div>
           </div>
@@ -305,18 +239,18 @@ export default function HomePage({ onOpenAuth, onOpenSignUp, onEnterApp, current
             </div>
           </div>
 
-          {/* Option 4: Hybrid Local & Cloud Persistence */}
+          {/* Option 4: Secure Cloud Sync */}
           <div className="glass-panel" style={{ padding: '1.75rem', borderRadius: '14px', border: '1px solid var(--border-color)', transition: 'transform 0.2s', cursor: 'default' }}>
             <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(100, 116, 139, 0.15)', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.25rem' }}>
               <Zap size={20} />
             </div>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.5rem' }}>Offline & Cloud Persistence</h3>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.5rem' }}>Secure Cloud Sync</h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.6, marginBottom: '1rem' }}>
-              All task updates, profile changes, and workspaces auto-save to browser `localStorage` and sync with Spring Boot backend APIs.
+              Task updates, team assignments, and workspace changes stay protected behind sign-in and synchronized reliably across sessions.
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', fontSize: '0.725rem' }}>Auto-Save</span>
-              <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', fontSize: '0.725rem' }}>Offline First</span>
+              <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-muted)', fontSize: '0.725rem' }}>Encrypted Access</span>
             </div>
           </div>
 
@@ -375,7 +309,7 @@ export default function HomePage({ onOpenAuth, onOpenSignUp, onEnterApp, current
           <VortiqLogo size={20} />
           <span style={{ fontWeight: 700, color: 'var(--text-muted)' }}>Flowvia Studio Workspace</span>
         </div>
-        <p>© 2026 Flowvia Studio. All user data auto-saved to LocalStorage and Spring Boot REST backend.</p>
+        <p>© 2026 Flowvia Studio. Enterprise Task &amp; Workspace Platform.</p>
       </footer>
 
     </div>

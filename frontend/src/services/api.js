@@ -194,51 +194,55 @@ export function appendRegisteredUser(user) {
   } catch (e) {}
 }
 
+const TASK_EXTRAS_KEY = 'vortiq_task_extras';
+
+function getTaskExtrasMap() {
+  try {
+    const raw = localStorage.getItem(TASK_EXTRAS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveTaskExtras(taskId, taskData) {
+  if (!taskId || !taskData) return;
+  try {
+    const map = getTaskExtrasMap();
+    const prev = map[String(taskId)] || {};
+    const next = { ...prev };
+    const extraKeys = ['estimatedTime', 'tags', 'subtasks', 'attachments', 'comments', 'activityHistory', 'dependencies', 'relatedTasks', 'aiSuggestions'];
+    for (const k of extraKeys) {
+      if (taskData[k] !== undefined) next[k] = taskData[k];
+    }
+    map[String(taskId)] = next;
+    localStorage.setItem(TASK_EXTRAS_KEY, JSON.stringify(map));
+  } catch (e) {}
+}
+
 export function normalizeTask(task, projects = []) {
   if (!task) return null;
-  const projectObj = projects.find(p => String(p.id) === String(task.projectId)) || { name: 'Core Platform', colorCode: '#6366f1' };
-
-  const defaultSubtasks = [
-    { id: 'st-1', title: 'Review technical spec & security checklist', completed: true },
-    { id: 'st-2', title: 'Implement feature logic & error handling', completed: task.status === 'COMPLETED' || task.status === 'IN_REVIEW' },
-    { id: 'st-3', title: 'Verify staging deployment & regression pass', completed: task.status === 'COMPLETED' }
-  ];
-
-  const defaultAttachments = [
-    { id: 'att-1', name: 'architecture_diagram.pdf', size: '1.4 MB', type: 'pdf', uploadedAt: 'Yesterday 16:30' },
-    { id: 'att-2', name: 'api_contract_v2.json', size: '38 KB', type: 'code', uploadedAt: 'Today 09:15' }
-  ];
-
-  const defaultComments = [
-    {
-      id: 'cm-1',
-      author: 'Sarah Chen',
-      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=140&auto=format&fit=crop&q=80',
-      text: 'Verified staging environment. Ready for final review once PR #108 is approved.',
-      createdAt: '25 min ago',
-      reactions: ['👍', '🚀']
-    }
-  ];
-
-  const defaultHistory = [
-    { id: 'act-1', user: task.assignee || 'Alex Rivera', action: `created task with priority ${task.priority || 'MEDIUM'}`, timestamp: '2 days ago' },
-    { id: 'act-2', user: 'Flow Intelligence', action: 'analyzed dependency runway and assigned 45m target', timestamp: 'Yesterday' }
-  ];
+  const savedExtras = getTaskExtrasMap()[String(task.id)] || {};
 
   return {
     ...task,
-    estimatedTime: task.estimatedTime || '45m',
-    tags: Array.isArray(task.tags) && task.tags.length > 0 ? task.tags : [task.category?.toLowerCase() || 'engineering', 'sprint-18'],
-    subtasks: Array.isArray(task.subtasks) && task.subtasks.length > 0 ? task.subtasks : defaultSubtasks,
-    attachments: Array.isArray(task.attachments) && task.attachments.length > 0 ? task.attachments : defaultAttachments,
-    comments: Array.isArray(task.comments) && task.comments.length > 0 ? task.comments : defaultComments,
-    activityHistory: Array.isArray(task.activityHistory) && task.activityHistory.length > 0 ? task.activityHistory : defaultHistory,
-    dependencies: Array.isArray(task.dependencies) ? task.dependencies : [],
-    relatedTasks: Array.isArray(task.relatedTasks) ? task.relatedTasks : [],
-    aiSuggestions: Array.isArray(task.aiSuggestions) && task.aiSuggestions.length > 0 ? task.aiSuggestions : [
-      { id: 'ai-1', title: 'Acceptance Criteria', text: 'Verify response status code 200 on valid payload and structured RFC-7807 error problem detail on 4xx/5xx.' },
-      { id: 'ai-2', title: 'Velocity Projection', text: 'On-time delivery likelihood is 92% if code review commences before 16:00 UTC.' }
-    ]
+    estimatedTime: task.estimatedTime || savedExtras.estimatedTime || '45m',
+    tags: Array.isArray(task.tags) && task.tags.length > 0
+      ? task.tags
+      : Array.isArray(savedExtras.tags)
+        ? savedExtras.tags
+        : [task.category?.toLowerCase() || 'engineering'],
+    subtasks: Array.isArray(task.subtasks) ? task.subtasks : (Array.isArray(savedExtras.subtasks) ? savedExtras.subtasks : []),
+    attachments: Array.isArray(task.attachments) ? task.attachments : (Array.isArray(savedExtras.attachments) ? savedExtras.attachments : []),
+    comments: Array.isArray(task.comments) ? task.comments : (Array.isArray(savedExtras.comments) ? savedExtras.comments : []),
+    activityHistory: Array.isArray(task.activityHistory) && task.activityHistory.length > 0
+      ? task.activityHistory
+      : (Array.isArray(savedExtras.activityHistory) && savedExtras.activityHistory.length > 0
+        ? savedExtras.activityHistory
+        : [{ id: `act-${task.id || 'new'}`, user: task.assignee || 'Workspace Lead', action: `updated status (${task.status || 'TODO'})`, timestamp: 'Synced' }]),
+    dependencies: Array.isArray(task.dependencies) ? task.dependencies : (Array.isArray(savedExtras.dependencies) ? savedExtras.dependencies : []),
+    relatedTasks: Array.isArray(task.relatedTasks) ? task.relatedTasks : (Array.isArray(savedExtras.relatedTasks) ? savedExtras.relatedTasks : []),
+    aiSuggestions: Array.isArray(task.aiSuggestions) ? task.aiSuggestions : (Array.isArray(savedExtras.aiSuggestions) ? savedExtras.aiSuggestions : [])
   };
 }
 
@@ -721,7 +725,7 @@ export function saveStoredWorkspaces(workspaces) {
   }
 }
 
-function getAuthHeaders(customHeaders = {}) {
+export function getAuthHeaders(customHeaders = {}) {
   const headers = { 'Content-Type': 'application/json', ...customHeaders };
   const token = getAuthToken();
   if (token) {
@@ -732,30 +736,28 @@ function getAuthHeaders(customHeaders = {}) {
 
 // --- Authentication APIs ---
 export async function login(email, password) {
+  let res;
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/login`, {
+    res = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Login failed');
-    setAuthToken(data.token);
-    if (data.user) {
-      setStoredUser(data.user);
-      appendRegisteredUser(data.user);
-    }
-    return data;
   } catch (err) {
-    // Offline fallback: create simulated token & user
-    const username = email.split('@')[0];
-    const user = { id: 1, username, name: username, email, role: 'ROLE_USER' };
-    const fakeToken = 'mock_jwt_token_' + Date.now();
-    setAuthToken(fakeToken);
-    setStoredUser(user);
-    appendRegisteredUser(user);
-    return { token: fakeToken, user };
+    throw new Error('Unable to reach authentication server. Please verify the backend is running.');
   }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || 'Invalid email or password');
+  }
+  setAuthToken(data.token);
+  if (data.user) {
+    const cleanUser = sanitizeStoredUser(data.user);
+    setStoredUser(cleanUser);
+    appendRegisteredUser(cleanUser);
+  }
+  return data;
 }
 
 export async function register(userData, optionalEmail, optionalPassword) {
@@ -766,39 +768,28 @@ export async function register(userData, optionalEmail, optionalPassword) {
     payload = { username: userData, email: optionalEmail, password: optionalPassword };
   }
 
+  let res;
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/register`, {
+    res = await fetch(`${API_BASE_URL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Registration failed');
-    setAuthToken(data.token);
-    if (data.user) {
-      setStoredUser(data.user);
-      appendRegisteredUser(data.user);
-    }
-    return data;
   } catch (err) {
-    // Offline fallback
-    const user = {
-      id: Date.now(),
-      username: payload.username || (payload.email ? payload.email.split('@')[0] : 'user'),
-      name: payload.name || payload.username || (payload.email ? payload.email.split('@')[0] : 'User'),
-      email: payload.email,
-      department: payload.department || 'Engineering',
-      phone: payload.phone || '',
-      bio: payload.bio || '',
-      avatarUrl: payload.avatarUrl || '',
-      role: 'ROLE_USER'
-    };
-    const fakeToken = 'mock_jwt_token_' + Date.now();
-    setAuthToken(fakeToken);
-    setStoredUser(user);
-    appendRegisteredUser(user);
-    return { token: fakeToken, user };
+    throw new Error('Unable to reach authentication server. Please verify the backend is running.');
   }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || 'Registration failed');
+  }
+  setAuthToken(data.token);
+  if (data.user) {
+    const cleanUser = sanitizeStoredUser(data.user);
+    setStoredUser(cleanUser);
+    appendRegisteredUser(cleanUser);
+  }
+  return data;
 }
 
 export function logout() {
@@ -865,34 +856,25 @@ export async function verifyForgotPasswordOTP(identifier, code) {
 
 export async function resetPasswordWithOTP(identifier, code, newPassword) {
   const clean = identifier.trim().toLowerCase();
+  let res;
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/forgot-password/reset`, {
+    res = await fetch(`${API_BASE_URL}/auth/forgot-password/reset`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ identifier: clean, otp: code, newPassword }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Password reset failed');
-    if (data.token) setAuthToken(data.token);
-    if (data.user) setStoredUser(data.user);
-    delete pendingResetOTPs[clean];
-    return data;
   } catch (err) {
-    // Offline fallback: update local stored user
-    const user = getStoredUser() || {
-      id: 1,
-      username: clean.contains && clean.includes('@') ? clean.split('@')[0] : 'user',
-      name: clean.contains && clean.includes('@') ? clean.split('@')[0] : 'User',
-      email: clean.includes('@') ? clean : `${clean}@vortiq.com`,
-      phone: !clean.includes('@') ? clean : '',
-      role: 'ROLE_USER'
-    };
-    const fakeToken = 'mock_jwt_token_' + Date.now();
-    setAuthToken(fakeToken);
-    setStoredUser(user);
-    delete pendingResetOTPs[clean];
-    return { token: fakeToken, user, message: 'Password reset successfully' };
+    throw new Error('Unable to reach authentication server. Please verify the backend is running.');
   }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || 'Password reset failed');
+  }
+  if (data.token) setAuthToken(data.token);
+  if (data.user) setStoredUser(sanitizeStoredUser(data.user));
+  delete pendingResetOTPs[clean];
+  return data;
 }
 
 export async function getCurrentUser() {
@@ -903,6 +885,10 @@ export async function getCurrentUser() {
       method: 'GET',
       headers: getAuthHeaders(),
     });
+    if (res.status === 401 || res.status === 403) {
+      logout();
+      return null;
+    }
     if (!res.ok) {
       return getStoredUser();
     }
@@ -1316,18 +1302,23 @@ export async function createTask(taskData) {
     });
     if (!res.ok) throw new Error('Failed to create task');
     const created = await res.json();
+    saveTaskExtras(created.id, taskData);
+    const normalized = normalizeTask({ ...taskData, ...created, id: created.id });
     const current = getStoredTasks();
-    saveStoredTasks([created, ...current]);
-    return created;
+    saveStoredTasks([normalized, ...current]);
+    return normalized;
   } catch (err) {
     const current = getStoredTasks();
-    const created = { id: Date.now(), ...taskData, createdAt: new Date().toISOString() };
+    const id = Date.now();
+    saveTaskExtras(id, taskData);
+    const created = normalizeTask({ id, ...taskData, createdAt: new Date().toISOString() });
     saveStoredTasks([created, ...current]);
     return created;
   }
 }
 
 export async function updateTask(id, taskData) {
+  saveTaskExtras(id, taskData);
   try {
     const res = await fetch(`${API_BASE_URL}/tasks/${id}`, {
       method: 'PUT',
@@ -1336,12 +1327,13 @@ export async function updateTask(id, taskData) {
     });
     if (!res.ok) throw new Error('Failed to update task');
     const updated = await res.json();
+    const normalized = normalizeTask({ ...taskData, ...updated, id: updated.id || id });
     const current = getStoredTasks();
-    saveStoredTasks(current.map(t => String(t.id) === String(id) ? updated : t));
-    return updated;
+    saveStoredTasks(current.map(t => String(t.id) === String(id) ? normalized : t));
+    return normalized;
   } catch (err) {
     const current = getStoredTasks();
-    const updated = current.map(t => String(t.id) === String(id) ? { ...t, ...taskData } : t);
+    const updated = current.map(t => String(t.id) === String(id) ? normalizeTask({ ...t, ...taskData }) : t);
     saveStoredTasks(updated);
     return updated.find(t => String(t.id) === String(id));
   }
@@ -1883,7 +1875,7 @@ If the user asks to create or generate tasks, format the recommendations with ti
     return {
       response: `👥 Switched view to **Team Members & Registered Directory**!\n\nYou can explore all registered platform members, view departments, contact details, and assign tasks.`,
       modelUsed: 'Flowvia Neural Action Engine',
-      action: { type: 'SET_VIEW', view: 'members' },
+      action: { type: 'SET_VIEW', view: 'team' },
       suggestions: ['Invite new member', 'Switch to Kanban', 'Switch to Matrix Table']
     };
   }
@@ -2055,7 +2047,7 @@ export async function enhanceTaskWithAi(taskData) {
 
 export async function fetchSystemTelemetry() {
   try {
-    const res = await fetch(`${API_BASE_URL}/admin/system-info`);
+    const res = await fetch(`${API_BASE_URL}/admin/system-info`, { headers: getAuthHeaders() });
     if (res.ok) return await res.json();
   } catch (e) {
     console.warn('System telemetry fetch error:', e);
@@ -2065,7 +2057,7 @@ export async function fetchSystemTelemetry() {
 
 export async function fetchAuditLogs() {
   try {
-    const res = await fetch(`${API_BASE_URL}/audit-logs`);
+    const res = await fetch(`${API_BASE_URL}/audit-logs`, { headers: getAuthHeaders() });
     if (res.ok) return await res.json();
   } catch (e) {
     console.warn('Audit logs fetch error:', e);
@@ -2077,12 +2069,22 @@ export async function seedEnterpriseDemoData() {
   try {
     const res = await fetch(`${API_BASE_URL}/admin/seed-demo-data`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
+      headers: getAuthHeaders()
     });
     if (res.ok) return await res.json();
   } catch (e) {
     console.error('Demo data seed error:', e);
   }
   return { success: false };
+}
+
+export async function fetchUserBackupsSummary() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/admin/backups/summary`, { headers: getAuthHeaders() });
+    if (res.ok) return await res.json();
+  } catch (e) {
+    console.warn('Backup summary fetch error:', e);
+  }
+  return null;
 }
 

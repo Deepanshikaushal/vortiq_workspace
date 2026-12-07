@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
 import HomePage from './components/HomePage';
-import WorkspaceDashboard from './components/WorkspaceDashboard';
 import CommandCenter from './components/CommandCenter';
 import CommandPalette from './components/CommandPalette';
 import FlowIntelligencePanel from './components/FlowIntelligencePanel';
@@ -15,8 +14,6 @@ import MetricsOverview from './components/MetricsOverview';
 import TaskWorkspace from './components/TaskWorkspace';
 import FlowMapView from './components/FlowMapView';
 import ProjectWorkspaceView from './components/ProjectWorkspaceView';
-import KanbanBoard from './components/KanbanBoard';
-import TaskTable from './components/TaskTable';
 import TaskModal from './components/TaskModal';
 import AuthModal from './components/AuthModal';
 import ProfileModal from './components/ProfileModal';
@@ -708,8 +705,8 @@ export default function App() {
           ) : activeView === 'backend-console' ? (
             <RoleGuard
               currentUser={currentUser}
-              allowedRoles={['ROLE_ADMIN']}
-              moduleName="Backend System Console"
+              allowedRoles={['ROLE_ADMIN', 'ROLE_OWNER']}
+              moduleName="Backend System Console & Backups"
               onBackToAssigned={() => setActiveView('focus')}
             >
               <BackendConsoleView currentUser={currentUser} />

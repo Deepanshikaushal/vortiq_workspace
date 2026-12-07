@@ -20,7 +20,7 @@ import {
   Sparkles,
   BookOpen
 } from 'lucide-react';
-import { checkApiHealth, fetchTasks, fetchWorkspaces, fetchSystemTelemetry, fetchAuditLogs, seedEnterpriseDemoData } from '../services/api';
+import { checkApiHealth, fetchTasks, fetchWorkspaces, fetchSystemTelemetry, fetchAuditLogs, seedEnterpriseDemoData, fetchUserBackupsSummary, getAuthHeaders } from '../services/api';
 
 export default function BackendConsoleView({ currentUser }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -64,10 +64,15 @@ export default function BackendConsoleView({ currentUser }) {
 
   const [isSeeding, setIsSeeding] = useState(false);
   const [realAuditLogs, setRealAuditLogs] = useState([]);
+  const [backupSummary, setBackupSummary] = useState(null);
 
   const loadTelemetryAndLogs = async () => {
     try {
-      const telemetry = await fetchSystemTelemetry();
+      const [telemetry, logs, backups] = await Promise.all([
+        fetchSystemTelemetry(),
+        fetchAuditLogs(),
+        fetchUserBackupsSummary()
+      ]);
       if (telemetry) {
         setSystemHealth((prev) => ({
           ...prev,
@@ -84,9 +89,11 @@ export default function BackendConsoleView({ currentUser }) {
           return t;
         }));
       }
-      const logs = await fetchAuditLogs();
       if (logs && logs.length > 0) {
         setRealAuditLogs(logs);
+      }
+      if (backups) {
+        setBackupSummary(backups);
       }
     } catch (e) {
       console.warn('Telemetry load failed:', e);
@@ -125,7 +132,7 @@ export default function BackendConsoleView({ currentUser }) {
     setTestResult(null);
     try {
       const startTime = performance.now();
-      const res = await fetch(endpoint);
+      const res = await fetch(endpoint, { headers: getAuthHeaders() });
       const latency = Math.round(performance.now() - startTime);
       const data = await res.json().catch(() => res.text());
       setTestResult({
@@ -263,6 +270,7 @@ export default function BackendConsoleView({ currentUser }) {
       }}>
         {[
           { id: 'overview', label: 'System Overview & Telemetry', icon: <Activity size={15} /> },
+          { id: 'backups', label: 'Users & Login Backups', icon: <Users size={15} /> },
           { id: 'api-tester', label: 'API Route Inspector', icon: <Terminal size={15} /> },
           { id: 'db-schema', label: 'Database & Entities', icon: <Database size={15} /> },
           { id: 'logs', label: 'Live Server Audit Logs', icon: <FileCode size={15} /> }
@@ -350,6 +358,112 @@ export default function BackendConsoleView({ currentUser }) {
             </div>
           </div>
 
+        </div>
+      )}
+
+      {/* TAB 1B: USERS & LOGIN BACKUPS */}
+      {activeTab === 'backups' && (
+        <div className="glass-card" style={{ padding: '1.5rem', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+                Account Associations &amp; Login Backup Ledger
+              </h3>
+              <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', margin: '0.25rem 0 0' }}>
+                Persisted user profiles, workspace memberships, and recent authentication events from `/api/admin/backups/summary`
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                if (!backupSummary) return;
+                const blob = new Blob([JSON.stringify(backupSummary, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `vortiq_backup_${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="btn btn-primary"
+              style={{ fontSize: '0.8rem', padding: '0.45rem 0.9rem', gap: '0.4rem' }}
+              disabled={!backupSummary}
+            >
+              <Download size={14} />
+              <span>Export JSON Backup</span>
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+            <div style={{ padding: '0.85rem 1rem', borderRadius: '8px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Registered Users</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#f8fafc' }}>{backupSummary?.totalUsers ?? 0}</div>
+            </div>
+            <div style={{ padding: '0.85rem 1rem', borderRadius: '8px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Workspace Associations</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#38bdf8' }}>{backupSummary?.totalWorkspaceAssociations ?? 0}</div>
+            </div>
+            <div style={{ padding: '0.85rem 1rem', borderRadius: '8px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Login Audit Records</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#10b981' }}>{backupSummary?.totalLoginRecords ?? 0}</div>
+            </div>
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#e2e8f0', marginBottom: '0.5rem' }}>Registered Team &amp; Accounts</div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left', color: 'var(--text-muted)' }}>
+                  <th style={{ padding: '0.6rem' }}>Name</th>
+                  <th style={{ padding: '0.6rem' }}>Email</th>
+                  <th style={{ padding: '0.6rem' }}>Phone</th>
+                  <th style={{ padding: '0.6rem' }}>Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(backupSummary?.users || []).map((u) => (
+                  <tr key={u.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                    <td style={{ padding: '0.6rem', color: '#f8fafc', fontWeight: 600 }}>{u.name || u.username}</td>
+                    <td style={{ padding: '0.6rem', color: '#cbd5e1', fontFamily: 'monospace' }}>{u.email}</td>
+                    <td style={{ padding: '0.6rem', color: '#38bdf8', fontFamily: 'monospace' }}>{u.phone || '—'}</td>
+                    <td style={{ padding: '0.6rem', color: '#a5b4fc', fontWeight: 700 }}>{u.role}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#e2e8f0', marginBottom: '0.5rem' }}>Recent Sign-In / Sign-Up Events</div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem', fontFamily: 'monospace' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left', color: 'var(--text-muted)' }}>
+                  <th style={{ padding: '0.55rem' }}>Event</th>
+                  <th style={{ padding: '0.55rem' }}>Email</th>
+                  <th style={{ padding: '0.55rem' }}>Phone</th>
+                  <th style={{ padding: '0.55rem' }}>Method</th>
+                  <th style={{ padding: '0.55rem' }}>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(backupSummary?.loginRecords || []).slice(0, 20).map((rec) => (
+                  <tr key={rec.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                    <td style={{ padding: '0.55rem', color: '#10b981', fontWeight: 700 }}>{rec.eventType}</td>
+                    <td style={{ padding: '0.55rem', color: '#e2e8f0' }}>{rec.email}</td>
+                    <td style={{ padding: '0.55rem', color: '#38bdf8' }}>{rec.phone || '—'}</td>
+                    <td style={{ padding: '0.55rem', color: '#c4b5fd' }}>{rec.authMethod}</td>
+                    <td style={{ padding: '0.55rem', color: 'var(--text-dim)' }}>{rec.createdAt}</td>
+                  </tr>
+                ))}
+                {(!backupSummary || (backupSummary.loginRecords || []).length === 0) && (
+                  <tr>
+                    <td colSpan={5} style={{ padding: '1rem', textAlign: 'center', color: 'var(--text-dim)' }}>
+                      No login events recorded yet. Sign in or register a user to capture backup records.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

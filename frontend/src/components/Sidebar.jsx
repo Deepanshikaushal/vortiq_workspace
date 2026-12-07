@@ -24,7 +24,8 @@ import {
   Check,
   Zap,
   GitFork,
-  LayoutGrid
+  LayoutGrid,
+  MessageSquare
 } from 'lucide-react';
 import FlowviaLogo from './FlowviaLogo';
 
@@ -82,8 +83,10 @@ export default function Sidebar({
     { id: 'notes', label: 'Notes', icon: FileText },
     { id: 'files', label: 'Files', icon: Paperclip },
     { id: 'team', label: 'Team', icon: Users },
+    { id: 'lounge', label: 'Team Lounge', icon: MessageSquare },
     { id: 'analytics', label: 'Analytics', icon: BarChart2 },
     { id: 'automations', label: 'Automations', icon: Cpu },
+    { id: 'backend-console', label: 'System & Backups', icon: Shield },
     { id: 'flow-intelligence', label: 'Flow Intelligence', icon: Sparkles, highlight: true }
   ];
 

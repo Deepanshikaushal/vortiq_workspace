@@ -1,23 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, Check, X, AlertCircle, CheckCircle2, Info, ArrowRight } from 'lucide-react';
+import { Bell, Check, X } from 'lucide-react';
+import { getAuthHeaders } from '../services/api';
 
 const API_BASE = '/api/notifications';
 
 export default function NotificationsDrawer({ isOpen, onClose, currentUser }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
+  const targetUserId = currentUser?.id || 1;
 
   useEffect(() => {
     if (isOpen) {
       fetchNotifications();
     }
-  }, [isOpen]);
+  }, [isOpen, targetUserId]);
 
   const fetchNotifications = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}?userId=1`).then(r => r.json());
-      setNotifications(res);
+      const response = await fetch(`${API_BASE}?userId=${encodeURIComponent(targetUserId)}`, {
+        headers: getAuthHeaders()
+      });
+      if (!response.ok) {
+        setNotifications([]);
+        return;
+      }
+      const res = await response.json();
+      setNotifications(Array.isArray(res) ? res : []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -27,8 +36,11 @@ export default function NotificationsDrawer({ isOpen, onClose, currentUser }) {
 
   const handleMarkAsRead = async (id) => {
     try {
-      await fetch(`${API_BASE}/${id}/read`, { method: 'PATCH' });
-      setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true } : n));
+      await fetch(`${API_BASE}/${id}/read`, {
+        method: 'PATCH',
+        headers: getAuthHeaders()
+      });
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
     } catch (err) {
       console.error(err);
     }
@@ -36,8 +48,11 @@ export default function NotificationsDrawer({ isOpen, onClose, currentUser }) {
 
   const handleMarkAllRead = async () => {
     try {
-      await fetch(`${API_BASE}/mark-all-read?userId=1`, { method: 'POST' });
-      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+      await fetch(`${API_BASE}/mark-all-read?userId=${encodeURIComponent(targetUserId)}`, {
+        method: 'POST',
+        headers: getAuthHeaders()
+      });
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     } catch (err) {
       console.error(err);
     }
@@ -46,71 +61,119 @@ export default function NotificationsDrawer({ isOpen, onClose, currentUser }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-sm animate-fadeIn">
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-slate-900 border-l border-white/10 shadow-2xl p-6 space-y-4 flex flex-col justify-between">
-          <div className="space-y-4 flex-1 overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2">
-                <Bell size={20} className="text-purple-400" />
-                <h2 className="text-lg font-bold text-white">Notifications</h2>
-              </div>
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={handleMarkAllRead}
-                  className="text-xs text-purple-400 hover:text-purple-300 font-medium"
-                >
-                  Mark all as read
-                </button>
-                <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white">
-                  <X size={18} />
-                </button>
-              </div>
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 110,
+        backgroundColor: 'rgba(5, 8, 16, 0.7)',
+        backdropFilter: 'blur(6px)',
+        display: 'flex',
+        justifyContent: 'flex-end'
+      }}
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: '420px',
+          height: '100%',
+          backgroundColor: '#0e1422',
+          borderLeft: '1px solid var(--border-color)',
+          boxShadow: '-12px 0 36px rgba(0, 0, 0, 0.55)',
+          padding: '1.25rem',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          gap: '1rem'
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', flex: 1, overflowY: 'auto', minHeight: 0 }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            borderBottom: '1px solid var(--border-color)',
+            paddingBottom: '0.85rem'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Bell size={18} color="#818cf8" />
+              <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+                Notifications
+              </h2>
             </div>
-
-            <div className="space-y-2.5">
-              {notifications.map((n) => (
-                <div 
-                  key={n.id}
-                  className={`p-3.5 rounded-xl border transition-all ${
-                    n.isRead 
-                      ? 'bg-slate-800/30 border-white/5 opacity-75' 
-                      : 'bg-slate-800/70 border-purple-500/30 shadow-md'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-semibold text-sm text-white">{n.title}</div>
-                    {!n.isRead && (
-                      <button 
-                        onClick={() => handleMarkAsRead(n.id)}
-                        className="text-xs text-purple-400 hover:text-purple-300"
-                        title="Mark as read"
-                      >
-                        <Check size={14} />
-                      </button>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-300 mt-1">{n.message}</p>
-                  <div className="text-[10px] text-slate-500 mt-2 font-mono">
-                    {n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}
-                  </div>
-                </div>
-              ))}
-              {notifications.length === 0 && (
-                <div className="text-center py-12 text-slate-500 text-sm">
-                  No notifications yet. You're all caught up!
-                </div>
-              )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <button
+                onClick={handleMarkAllRead}
+                className="btn btn-ghost"
+                style={{ fontSize: '0.75rem', padding: '0.3rem 0.55rem', color: '#818cf8' }}
+              >
+                Mark all read
+              </button>
+              <button
+                onClick={onClose}
+                className="btn btn-ghost"
+                style={{ padding: '0.35rem', borderRadius: '6px' }}
+                aria-label="Close notifications"
+              >
+                <X size={16} />
+              </button>
             </div>
           </div>
 
-          <button 
-            onClick={onClose}
-            className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium text-sm transition-all"
-          >
-            Close Panel
-          </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            {loading && notifications.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                Loading notifications...
+              </div>
+            ) : notifications.map((n) => (
+              <div
+                key={n.id}
+                style={{
+                  padding: '0.85rem 1rem',
+                  borderRadius: '10px',
+                  backgroundColor: n.isRead ? 'rgba(19, 27, 46, 0.45)' : 'rgba(99, 102, 241, 0.08)',
+                  border: n.isRead ? '1px solid var(--border-subtle)' : '1px solid rgba(99, 102, 241, 0.35)',
+                  opacity: n.isRead ? 0.78 : 1
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#f8fafc' }}>{n.title}</div>
+                  {!n.isRead && (
+                    <button
+                      onClick={() => handleMarkAsRead(n.id)}
+                      className="btn btn-ghost"
+                      style={{ padding: '0.2rem', color: '#818cf8' }}
+                      title="Mark as read"
+                    >
+                      <Check size={14} />
+                    </button>
+                  )}
+                </div>
+                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.35rem 0 0', lineHeight: 1.45 }}>
+                  {n.message}
+                </p>
+                <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', marginTop: '0.45rem', fontFamily: 'var(--font-mono)' }}>
+                  {n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}
+                </div>
+              </div>
+            ))}
+            {!loading && notifications.length === 0 && (
+              <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-dim)', fontSize: '0.85rem' }}>
+                No notifications yet. You're all caught up!
+              </div>
+            )}
+          </div>
         </div>
+
+        <button
+          onClick={onClose}
+          className="btn btn-secondary"
+          style={{ width: '100%', justifyContent: 'center', padding: '0.6rem 1rem' }}
+        >
+          Close Panel
+        </button>
       </div>
     </div>
   );

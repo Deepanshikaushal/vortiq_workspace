@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Brain, AlertTriangle, ShieldCheck, TrendingUp, Download, RefreshCw, Layers, CheckCircle2, Sliders, Users, FileText } from 'lucide-react';
+import { Sparkles, Brain, AlertTriangle, ShieldCheck, TrendingUp, Download, RefreshCw, Sliders, Users, FileText } from 'lucide-react';
+import { getAuthHeaders } from '../services/api';
 
 const API_AI = '/api/ai';
 const API_ANALYTICS = '/api/analytics';
@@ -8,7 +9,6 @@ export default function AiAnalyticsDashboard({ currentUser }) {
   const [kpis, setKpis] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // ML Priority Simulator
   const [priorityInputs, setPriorityInputs] = useState({
     daysLeft: 3.5,
     complexity: 4,
@@ -21,7 +21,6 @@ export default function AiAnalyticsDashboard({ currentUser }) {
     recommendation: 'Immediate attention required. High complexity and tight deadline proximity.'
   });
 
-  // ML Project Risk Predictor
   const [riskInputs, setRiskInputs] = useState({
     totalTasks: 18,
     completedTasks: 12,
@@ -46,8 +45,10 @@ export default function AiAnalyticsDashboard({ currentUser }) {
   const fetchKpis = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_ANALYTICS}/kpi`).then(r => r.json());
-      setKpis(res);
+      const response = await fetch(`${API_ANALYTICS}/kpi`, { headers: getAuthHeaders() });
+      if (response.ok) {
+        setKpis(await response.json());
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -57,11 +58,13 @@ export default function AiAnalyticsDashboard({ currentUser }) {
 
   const runPriorityPrediction = async () => {
     try {
-      const res = await fetch(`${API_AI}/predict-priority`, {
+      const response = await fetch(`${API_AI}/predict-priority`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify(priorityInputs)
-      }).then(r => r.json());
+      });
+      if (!response.ok) return;
+      const res = await response.json();
       if (res.priorityScore) {
         setPriorityResult(res);
       }
@@ -72,11 +75,13 @@ export default function AiAnalyticsDashboard({ currentUser }) {
 
   const runRiskPrediction = async () => {
     try {
-      const res = await fetch(`${API_AI}/predict-risk`, {
+      const response = await fetch(`${API_AI}/predict-risk`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify(riskInputs)
-      }).then(r => r.json());
+      });
+      if (!response.ok) return;
+      const res = await response.json();
       if (res.riskPercentage !== undefined) {
         setRiskResult(res);
       }
@@ -85,13 +90,9 @@ export default function AiAnalyticsDashboard({ currentUser }) {
     }
   };
 
-  const handleExportPdf = () => {
-    window.print();
-  };
-
   const handleExportCsv = () => {
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + "Metric,Value\n"
+    const csvContent = 'data:text/csv;charset=utf-8,'
+      + 'Metric,Value\n'
       + `Total Tasks,${kpis?.totalTasks || 16}\n`
       + `Completed Tasks,${kpis?.completedTasks || 8}\n`
       + `Completion Rate,${kpis?.completionRate || 50}%\n`
@@ -99,283 +100,317 @@ export default function AiAnalyticsDashboard({ currentUser }) {
       + `Total Expense,$${kpis?.totalExpense || 5220}\n`
       + `Net Margin,$${kpis?.netIncome || 47280}\n`;
 
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "VortiQ_Executive_KPI_Report.csv");
+    const link = document.createElement('a');
+    link.setAttribute('href', encodeURI(csvContent));
+    link.setAttribute('download', 'VortiQ_Executive_KPI_Report.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
+  const priorityBadgeStyle =
+    priorityResult.recommendedCategory === 'URGENT'
+      ? { backgroundColor: 'rgba(239, 68, 68, 0.16)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.35)' }
+      : priorityResult.recommendedCategory === 'HIGH'
+        ? { backgroundColor: 'rgba(245, 158, 11, 0.16)', color: '#fcd34d', border: '1px solid rgba(245, 158, 11, 0.35)' }
+        : { backgroundColor: 'rgba(16, 185, 129, 0.16)', color: '#6ee7b7', border: '1px solid rgba(16, 185, 129, 0.35)' };
+
+  const riskColor =
+    riskResult.riskPercentage >= 70 ? '#ef4444' : riskResult.riskPercentage >= 40 ? '#f59e0b' : '#10b981';
+
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 animate-fadeIn">
+    <div style={{ padding: '0.5rem 0', maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-lg shadow-purple-500/25">
-            <Sparkles size={24} />
+      <div
+        className="glass-card"
+        style={{
+          padding: '1.25rem 1.5rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '1rem'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+          <div style={{
+            width: '46px',
+            height: '46px',
+            borderRadius: '10px',
+            background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+            color: '#fff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <Sparkles size={22} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-              <span>AI Intelligence & Analytics Hub</span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                Neural ML 2.0
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+                AI Intelligence &amp; Analytics Hub
+              </h1>
+              <span style={{
+                padding: '0.15rem 0.6rem',
+                borderRadius: '9999px',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                backgroundColor: 'rgba(139, 92, 246, 0.18)',
+                color: '#c4b5fd',
+                border: '1px solid rgba(139, 92, 246, 0.35)'
+              }}>
+                Analytics Engine 2.0
               </span>
-            </h1>
-            <p className="text-sm text-slate-400">Machine learning models for task priority scoring, project delivery risk prediction, and workload balancing</p>
+            </div>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', margin: '0.2rem 0 0' }}>
+              Scoring models for task priority, delivery risk prediction, and executive sprint KPIs
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={fetchKpis} 
-            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-white/10 transition-colors"
-            title="Refresh KPIs"
-          >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button onClick={fetchKpis} className="btn btn-secondary" title="Refresh KPIs" style={{ padding: '0.55rem 0.75rem' }}>
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
-          <button 
-            onClick={handleExportCsv}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs font-semibold transition-all"
-          >
+          <button onClick={handleExportCsv} className="btn btn-secondary" style={{ gap: '0.4rem', fontSize: '0.8rem' }}>
             <Download size={14} />
             <span>Export CSV</span>
           </button>
-          <button 
-            onClick={handleExportPdf}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-lg shadow-purple-500/25 transition-all"
-          >
+          <button onClick={() => window.print()} className="btn btn-primary" style={{ gap: '0.4rem', fontSize: '0.8rem' }}>
             <FileText size={14} />
-            <span>Print Executive PDF</span>
+            <span>Print Report</span>
           </button>
         </div>
       </div>
 
       {/* Top KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-white/10 backdrop-blur-xl">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold uppercase">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem' }}>
+        <div className="glass-card" style={{ padding: '1.2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             <span>Sprint Completion</span>
-            <TrendingUp size={16} className="text-emerald-400" />
+            <TrendingUp size={16} color="#10b981" />
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-white">
-            {kpis?.completionRate || 75.0}%
+          <div style={{ marginTop: '0.5rem', fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
+            {kpis?.completionRate ?? 75.0}%
           </div>
-          <div className="mt-2 w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-            <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${kpis?.completionRate || 75}%` }} />
+          <div style={{ marginTop: '0.5rem', width: '100%', height: '6px', borderRadius: '9999px', backgroundColor: 'var(--bg-surface)', overflow: 'hidden' }}>
+            <div style={{ height: '100%', backgroundColor: '#10b981', width: `${kpis?.completionRate ?? 75}%` }} />
           </div>
-          <div className="mt-2 text-xs text-slate-400 flex justify-between">
-            <span>{kpis?.completedTasks || 12} Done</span>
-            <span>{kpis?.totalTasks || 16} Total Tasks</span>
+          <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
+            <span>{kpis?.completedTasks ?? 12} Done</span>
+            <span>{kpis?.totalTasks ?? 16} Total Tasks</span>
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-white/10 backdrop-blur-xl">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold uppercase">
+        <div className="glass-card" style={{ padding: '1.2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             <span>AI Health Index</span>
-            <Brain size={16} className="text-purple-400" />
+            <Brain size={16} color="#a855f7" />
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-white">92.4 <span className="text-sm font-normal text-purple-300">/100</span></div>
-          <div className="mt-1 text-xs text-emerald-400 font-medium">Optimal Sprint Velocity</div>
-          <div className="mt-2 text-xs text-slate-400">Zero Critical Path Bottlenecks</div>
+          <div style={{ marginTop: '0.5rem', fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
+            92.4 <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#c4b5fd' }}>/100</span>
+          </div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>Optimal Sprint Velocity</div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Low Critical Path Friction</div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-white/10 backdrop-blur-xl">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold uppercase">
+        <div className="glass-card" style={{ padding: '1.2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             <span>Active Workforce</span>
-            <Users size={16} className="text-blue-400" />
+            <Users size={16} color="#38bdf8" />
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-white">
-            {kpis?.totalEmployees || 4} Members
+          <div style={{ marginTop: '0.5rem', fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
+            {kpis?.totalEmployees ?? 4} Members
           </div>
-          <div className="mt-1 text-xs text-blue-400 font-medium">100% Onboarding Complete</div>
-          <div className="mt-2 text-xs text-slate-400">Engineering, Product, DevOps, Design</div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#38bdf8', fontWeight: 600 }}>Active Workspace Roster</div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Engineering, Product, DevOps, Design</div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-white/10 backdrop-blur-xl">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold uppercase">
+        <div className="glass-card" style={{ padding: '1.2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             <span>Net Financial Surplus</span>
-            <ShieldCheck size={16} className="text-cyan-400" />
+            <ShieldCheck size={16} color="#06b6d4" />
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-white">
+          <div style={{ marginTop: '0.5rem', fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
             ${kpis?.netIncome ? kpis.netIncome.toLocaleString() : '47,280'}
           </div>
-          <div className="mt-1 text-xs text-cyan-400 font-medium">+90.0% Cash Margin</div>
-          <div className="mt-2 text-xs text-slate-400">${kpis?.totalRevenue ? kpis.totalRevenue.toLocaleString() : '52,500'} Invoiced</div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#38bdf8', fontWeight: 600 }}>+90.0% Cash Margin</div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            ${kpis?.totalRevenue ? kpis.totalRevenue.toLocaleString() : '52,500'} Invoiced
+          </div>
         </div>
       </div>
 
-      {/* Two-Column ML Engines Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        {/* ML Engine 1: Task Priority Supervised Classifier */}
-        <div className="p-6 rounded-2xl bg-slate-900/60 border border-white/10 backdrop-blur-xl space-y-5 shadow-xl">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-purple-500/20 text-purple-400">
+      {/* Two-Column Predictors */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+        {/* Predictor 1 */}
+        <div className="glass-card" style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.85rem', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <div style={{ padding: '0.5rem', borderRadius: '8px', backgroundColor: 'rgba(139, 92, 246, 0.16)', color: '#c084fc' }}>
                 <Sliders size={18} />
               </div>
               <div>
-                <h3 className="font-bold text-white text-base">ML Task Priority Predictor</h3>
-                <p className="text-xs text-slate-400">Supervised regression model predicting sprint urgency (1–100)</p>
+                <h3 style={{ fontWeight: 700, color: '#f8fafc', fontSize: '1rem', margin: 0 }}>Task Priority Predictor</h3>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.15rem 0 0' }}>Urgency scoring model (1-100)</p>
               </div>
             </div>
-            <button 
-              onClick={runPriorityPrediction}
-              className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold transition-all"
-            >
+            <button onClick={runPriorityPrediction} className="btn btn-primary" style={{ fontSize: '0.78rem', padding: '0.45rem 0.85rem' }}>
               Re-calculate
             </button>
           </div>
 
-          <div className="space-y-4">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <div>
-              <div className="flex justify-between text-xs text-slate-300 mb-1">
-                <span>Days Until Deadline: <strong>{priorityInputs.daysLeft} days</strong></span>
+              <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginBottom: '0.25rem' }}>
+                Days Until Deadline: <strong>{priorityInputs.daysLeft} days</strong>
               </div>
-              <input 
-                type="range" min="0.5" max="30" step="0.5"
+              <input
+                type="range"
+                min="0.5"
+                max="30"
+                step="0.5"
                 value={priorityInputs.daysLeft}
-                onChange={(e) => {
-                  const val = parseFloat(e.target.value);
-                  setPriorityInputs({...priorityInputs, daysLeft: val});
-                }}
-                className="w-full accent-purple-500 cursor-pointer"
+                onChange={(e) => setPriorityInputs({ ...priorityInputs, daysLeft: parseFloat(e.target.value) })}
+                style={{ width: '100%', accentColor: '#8b5cf6', cursor: 'pointer' }}
               />
             </div>
 
             <div>
-              <div className="flex justify-between text-xs text-slate-300 mb-1">
-                <span>Task Complexity Weight (1-5): <strong>{priorityInputs.complexity} / 5</strong></span>
+              <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginBottom: '0.25rem' }}>
+                Task Complexity Weight (1-5): <strong>{priorityInputs.complexity} / 5</strong>
               </div>
-              <input 
-                type="range" min="1" max="5" step="1"
+              <input
+                type="range"
+                min="1"
+                max="5"
+                step="1"
                 value={priorityInputs.complexity}
-                onChange={(e) => setPriorityInputs({...priorityInputs, complexity: parseInt(e.target.value)})}
-                className="w-full accent-purple-500 cursor-pointer"
+                onChange={(e) => setPriorityInputs({ ...priorityInputs, complexity: parseInt(e.target.value, 10) })}
+                style={{ width: '100%', accentColor: '#8b5cf6', cursor: 'pointer' }}
               />
             </div>
 
             <div>
-              <div className="flex justify-between text-xs text-slate-300 mb-1">
-                <span>Blocking Dependencies: <strong>{priorityInputs.dependencyCount} tasks</strong></span>
+              <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginBottom: '0.25rem' }}>
+                Blocking Dependencies: <strong>{priorityInputs.dependencyCount} tasks</strong>
               </div>
-              <input 
-                type="range" min="0" max="6" step="1"
+              <input
+                type="range"
+                min="0"
+                max="6"
+                step="1"
                 value={priorityInputs.dependencyCount}
-                onChange={(e) => setPriorityInputs({...priorityInputs, dependencyCount: parseInt(e.target.value)})}
-                className="w-full accent-purple-500 cursor-pointer"
+                onChange={(e) => setPriorityInputs({ ...priorityInputs, dependencyCount: parseInt(e.target.value, 10) })}
+                style={{ width: '100%', accentColor: '#8b5cf6', cursor: 'pointer' }}
               />
             </div>
           </div>
 
-          {/* Model Output Badge */}
-          <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-between">
-            <div>
-              <div className="text-xs text-purple-300 font-semibold uppercase tracking-wider">Predicted Priority Score</div>
-              <div className="mt-1 text-2xl font-black text-white flex items-center gap-2">
-                <span>{priorityResult.priorityScore} / 100</span>
-                <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                  priorityResult.recommendedCategory === 'URGENT' ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' :
-                  priorityResult.recommendedCategory === 'HIGH' ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' :
-                  'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                }`}>
-                  {priorityResult.recommendedCategory}
-                </span>
-              </div>
-              <p className="text-xs text-slate-300 mt-1">{priorityResult.recommendation}</p>
+          <div style={{
+            padding: '1rem',
+            borderRadius: '10px',
+            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+            border: '1px solid rgba(139, 92, 246, 0.3)'
+          }}>
+            <div style={{ fontSize: '0.72rem', color: '#c4b5fd', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              Predicted Priority Score
             </div>
+            <div style={{ marginTop: '0.35rem', fontSize: '1.5rem', fontWeight: 800, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <span>{priorityResult.priorityScore} / 100</span>
+              <span style={{ ...priorityBadgeStyle, padding: '0.15rem 0.55rem', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}>
+                {priorityResult.recommendedCategory}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.78rem', color: '#cbd5e1', margin: '0.45rem 0 0' }}>{priorityResult.recommendation}</p>
           </div>
         </div>
 
-        {/* ML Engine 2: Project Risk Prediction Model */}
-        <div className="p-6 rounded-2xl bg-slate-900/60 border border-white/10 backdrop-blur-xl space-y-5 shadow-xl">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-rose-500/20 text-rose-400">
+        {/* Predictor 2 */}
+        <div className="glass-card" style={{ padding: '1.35rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.85rem', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <div style={{ padding: '0.5rem', borderRadius: '8px', backgroundColor: 'rgba(239, 68, 68, 0.16)', color: '#f87171' }}>
                 <AlertTriangle size={18} />
               </div>
               <div>
-                <h3 className="font-bold text-white text-base">AI Project Delivery Risk Predictor</h3>
-                <p className="text-xs text-slate-400">ML risk classification based on milestone drift and blockers</p>
+                <h3 style={{ fontWeight: 700, color: '#f8fafc', fontSize: '1rem', margin: 0 }}>Project Delivery Risk Predictor</h3>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.15rem 0 0' }}>Risk classification on milestone drift</p>
               </div>
             </div>
-            <button 
+            <button
               onClick={runRiskPrediction}
-              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-all"
+              className="btn btn-primary"
+              style={{ fontSize: '0.78rem', padding: '0.45rem 0.85rem', backgroundColor: '#e11d48' }}
             >
               Analyze Risk
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Total Project Tasks</label>
-              <input 
-                type="number" 
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Total Project Tasks</label>
+              <input
+                type="number"
+                className="form-input"
                 value={riskInputs.totalTasks}
-                onChange={(e) => setRiskInputs({...riskInputs, totalTasks: parseInt(e.target.value) || 1})}
-                className="w-full px-3 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-white text-xs"
+                onChange={(e) => setRiskInputs({ ...riskInputs, totalTasks: parseInt(e.target.value, 10) || 1 })}
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Completed Tasks</label>
-              <input 
-                type="number" 
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Completed Tasks</label>
+              <input
+                type="number"
+                className="form-input"
                 value={riskInputs.completedTasks}
-                onChange={(e) => setRiskInputs({...riskInputs, completedTasks: parseInt(e.target.value) || 0})}
-                className="w-full px-3 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-white text-xs"
+                onChange={(e) => setRiskInputs({ ...riskInputs, completedTasks: parseInt(e.target.value, 10) || 0 })}
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Blocked Dependency Tasks</label>
-              <input 
-                type="number" 
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Blocked Dependencies</label>
+              <input
+                type="number"
+                className="form-input"
                 value={riskInputs.blockedTasks}
-                onChange={(e) => setRiskInputs({...riskInputs, blockedTasks: parseInt(e.target.value) || 0})}
-                className="w-full px-3 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-white text-xs"
+                onChange={(e) => setRiskInputs({ ...riskInputs, blockedTasks: parseInt(e.target.value, 10) || 0 })}
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Days Remaining</label>
-              <input 
-                type="number" 
+              <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Days Remaining</label>
+              <input
+                type="number"
+                className="form-input"
                 value={riskInputs.daysToDeadline}
-                onChange={(e) => setRiskInputs({...riskInputs, daysToDeadline: parseInt(e.target.value) || 1})}
-                className="w-full px-3 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-white text-xs"
+                onChange={(e) => setRiskInputs({ ...riskInputs, daysToDeadline: parseInt(e.target.value, 10) || 1 })}
               />
             </div>
           </div>
 
-          {/* Risk Gauge Output */}
-          <div className="p-4 rounded-xl bg-slate-800/60 border border-white/10 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-300">Predicted Delivery Risk</span>
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                riskResult.riskLevel === 'HIGH' ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' :
-                riskResult.riskLevel === 'MEDIUM' ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' :
-                'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-              }`}>
+          <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#cbd5e1' }}>Predicted Delivery Risk</span>
+              <span style={{
+                padding: '0.18rem 0.55rem',
+                borderRadius: '9999px',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                backgroundColor: `${riskColor}22`,
+                color: riskColor,
+                border: `1px solid ${riskColor}55`
+              }}>
                 {riskResult.riskLevel} RISK ({riskResult.riskPercentage}%)
               </span>
             </div>
-            
-            <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden border border-white/5">
-              <div 
-                className={`h-full rounded-full transition-all duration-500 ${
-                  riskResult.riskPercentage >= 70 ? 'bg-rose-500' :
-                  riskResult.riskPercentage >= 40 ? 'bg-amber-500' :
-                  'bg-emerald-500'
-                }`}
-                style={{ width: `${riskResult.riskPercentage}%` }}
-              />
+
+            <div style={{ width: '100%', height: '8px', borderRadius: '9999px', backgroundColor: '#090d16', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ height: '100%', borderRadius: '9999px', backgroundColor: riskColor, width: `${riskResult.riskPercentage}%`, transition: 'width 0.4s ease' }} />
             </div>
 
-            <div className="space-y-1 pt-1">
-              {riskResult.riskFactors.map((f, i) => (
-                <div key={i} className="text-xs text-slate-400 flex items-center gap-1.5">
-                  <span className="text-rose-400">●</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', paddingTop: '0.2rem' }}>
+              {(riskResult.riskFactors || []).map((f, i) => (
+                <div key={i} style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <span style={{ color: riskColor }}>●</span>
                   <span>{f}</span>
                 </div>
               ))}

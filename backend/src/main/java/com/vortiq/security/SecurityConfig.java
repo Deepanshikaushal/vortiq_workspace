@@ -69,65 +69,18 @@ public class SecurityConfig {
                     "/api/auth/**",
                     "/api/health",
                     "/health",
-                    "/actuator/**",
-                    "/h2-console/**",
+                    "/actuator/health",
+                    "/actuator/health/**",
+                    "/actuator/info",
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/v3/api-docs/**",
                     "/swagger-resources/**",
-                    "/webjars/**",
-                    "/api/audit-logs/**",
-                    "/api/admin/**",
-                    "/",
-                    "/index.html",
-                    "/assets/**",
-                    "/*.ico",
-                    "/*.png",
-                    "/*.svg",
-                    "/*.css",
-                    "/*.js",
-                    "/*.json",
-                    "/*.woff",
-                    "/*.woff2",
-                    "/*.ttf",
-                    "/vite.svg"
+                    "/webjars/**"
                 ).permitAll()
+                .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "OWNER")
+                .requestMatchers("/api/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/**").permitAll()
-                .requestMatchers(HttpMethod.POST,
-                    "/api/tasks", "/api/tasks/**",
-                    "/api/projects", "/api/projects/**",
-                    "/api/workspaces", "/api/workspaces/**",
-                    "/api/messages", "/api/messages/**",
-                    "/api/discussions", "/api/discussions/**",
-                    "/api/ai", "/api/ai/**",
-                    "/api/erp/**",
-                    "/api/analytics/**",
-                    "/api/notifications/**",
-                    "/api/search/**"
-                ).permitAll()
-                .requestMatchers(HttpMethod.PUT,
-                    "/api/tasks", "/api/tasks/**",
-                    "/api/projects", "/api/projects/**",
-                    "/api/workspaces", "/api/workspaces/**",
-                    "/api/users/**",
-                    "/api/discussions/**",
-                    "/api/erp/**"
-                ).permitAll()
-                .requestMatchers(HttpMethod.PATCH,
-                    "/api/tasks/**",
-                    "/api/workspaces/**",
-                    "/api/erp/**",
-                    "/api/notifications/**"
-                ).permitAll()
-                .requestMatchers(HttpMethod.DELETE,
-                    "/api/tasks/**",
-                    "/api/projects/**",
-                    "/api/workspaces/**",
-                    "/api/messages/**",
-                    "/api/discussions/**",
-                    "/api/erp/**",
-                    "/api/notifications/**"
-                ).permitAll()
                 .anyRequest().authenticated()
             );
 

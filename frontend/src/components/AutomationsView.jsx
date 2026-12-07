@@ -60,19 +60,49 @@ const INITIAL_AUTOMATIONS = [
   }
 ];
 
-export default function AutomationsView({ onAddToast }) {
-  const [automations, setAutomations] = useState(INITIAL_AUTOMATIONS);
+export default function AutomationsView({ onAddToast, currentUser, demoMode = false }) {
+  const storageKey = `vortiq_automations_${currentUser?.id || 'user'}`;
+  const [automations, setAutomations] = useState(() => {
+    if (demoMode) return INITIAL_AUTOMATIONS;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
   const [filterCategory, setFilterCategory] = useState('ALL');
 
+  React.useEffect(() => {
+    if (demoMode) {
+      setAutomations(INITIAL_AUTOMATIONS);
+    } else {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        setAutomations(saved ? JSON.parse(saved) : []);
+      } catch (e) {
+        setAutomations([]);
+      }
+    }
+  }, [demoMode, storageKey]);
+
+  const persistAutomations = (next) => {
+    setAutomations(next);
+    if (!demoMode) {
+      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch (e) {}
+    }
+  };
+
   const toggleAutomation = (id) => {
-    setAutomations(automations.map((a) => {
+    const next = automations.map((a) => {
       if (a.id === id) {
         const nextState = !a.isActive;
         onAddToast?.(`Automation "${a.name}" ${nextState ? 'enabled' : 'paused'}`, nextState ? 'success' : 'info');
         return { ...a, isActive: nextState };
       }
       return a;
-    }));
+    });
+    persistAutomations(next);
   };
 
   const handleCreateNew = () => {
@@ -81,13 +111,13 @@ export default function AutomationsView({ onAddToast }) {
       name: 'Custom Task Status Webhook Rule',
       description: 'Trigger an external webhook payload when tasks transition status.',
       trigger: 'Task Status Change',
-      action: 'POST to https://api.flowvia.internal/hooks',
+      action: 'Notify Workspace Channel',
       isActive: true,
       executionsCount: 0,
       lastRun: 'Never',
       category: 'Integration'
     };
-    setAutomations([newRule, ...automations]);
+    persistAutomations([newRule, ...automations]);
     onAddToast?.('Created new automation rule', 'success');
   };
 
@@ -177,7 +207,24 @@ export default function AutomationsView({ onAddToast }) {
 
       {/* Rules Grid */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        {filtered.map((rule) => (
+        {filtered.length === 0 ? (
+          <div style={{
+            padding: '2.5rem 1.25rem',
+            textAlign: 'center',
+            backgroundColor: '#111726',
+            borderRadius: '8px',
+            border: '1px dashed #222f47',
+            color: '#64748b',
+            fontSize: '0.85rem'
+          }}>
+            <div style={{ color: '#e2e8f0', fontWeight: 700, marginBottom: '0.35rem' }}>
+              No automation rules configured yet
+            </div>
+            <div>
+              Click <strong>New Automation</strong> above to create workflow triggers for your tasks.
+            </div>
+          </div>
+        ) : filtered.map((rule) => (
           <div
             key={rule.id}
             style={{

@@ -87,13 +87,46 @@ ON tasks (workspace_id, status, priority, due_date DESC);
   }
 ];
 
-export default function NotesView({ onAddToast }) {
-  const [notes, setNotes] = useState(INITIAL_NOTES);
-  const [activeNoteId, setActiveNoteId] = useState(INITIAL_NOTES[0].id);
+export default function NotesView({ onAddToast, currentUser, demoMode = false }) {
+  const storageKey = `vortiq_notes_${currentUser?.id || 'user'}`;
+  const [notes, setNotes] = useState(() => {
+    if (demoMode) return INITIAL_NOTES;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const [activeNoteId, setActiveNoteId] = useState(() => (demoMode ? INITIAL_NOTES[0].id : null));
   const [searchQuery, setSearchQuery] = useState('');
   const [isCopied, setIsCopied] = useState(false);
 
-  const activeNote = notes.find((n) => n.id === activeNoteId) || notes[0];
+  React.useEffect(() => {
+    if (demoMode) {
+      setNotes(INITIAL_NOTES);
+      setActiveNoteId(INITIAL_NOTES[0].id);
+    } else {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        const list = saved ? JSON.parse(saved) : [];
+        setNotes(list);
+        setActiveNoteId(list[0]?.id || null);
+      } catch (e) {
+        setNotes([]);
+        setActiveNoteId(null);
+      }
+    }
+  }, [demoMode, storageKey]);
+
+  const persistNotes = (next) => {
+    setNotes(next);
+    if (!demoMode) {
+      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch (e) {}
+    }
+  };
+
+  const activeNote = notes.find((n) => n.id === activeNoteId) || notes[0] || null;
 
   const filteredNotes = notes.filter((n) =>
     n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -110,31 +143,28 @@ export default function NotesView({ onAddToast }) {
       tags: ['Draft'],
       content: `# Untitled Document\n\nStart writing notes, specifications, or meeting notes here...`
     };
-    setNotes([newNote, ...notes]);
+    const next = [newNote, ...notes];
+    persistNotes(next);
     setActiveNoteId(newNote.id);
     onAddToast?.('Created new note', 'success');
   };
 
   const handleUpdateTitle = (newTitle) => {
-    setNotes(notes.map((n) => (n.id === activeNoteId ? { ...n, title: newTitle, updatedAt: 'Just now' } : n)));
+    persistNotes(notes.map((n) => (n.id === activeNoteId ? { ...n, title: newTitle, updatedAt: 'Just now' } : n)));
   };
 
   const handleUpdateContent = (newContent) => {
-    setNotes(notes.map((n) => (n.id === activeNoteId ? { ...n, content: newContent, updatedAt: 'Just now' } : n)));
+    persistNotes(notes.map((n) => (n.id === activeNoteId ? { ...n, content: newContent, updatedAt: 'Just now' } : n)));
   };
 
   const handleDeleteNote = (id, e) => {
     e.stopPropagation();
-    if (notes.length <= 1) {
-      onAddToast?.('Cannot delete the only remaining note', 'info');
-      return;
-    }
     const rem = notes.filter((n) => n.id !== id);
-    setNotes(rem);
+    persistNotes(rem);
     if (activeNoteId === id) {
-      setActiveNoteId(rem[0].id);
+      setActiveNoteId(rem[0]?.id || null);
     }
-    onAddToast?.('Note moved to trash', 'info');
+    onAddToast?.('Note deleted', 'info');
   };
 
   const handleCopyNote = () => {
@@ -223,7 +253,11 @@ export default function NotesView({ onAddToast }) {
 
         {/* Notes Items List */}
         <div style={{ overflowY: 'auto', flex: 1, padding: '0.5rem' }}>
-          {filteredNotes.map((note) => {
+          {filteredNotes.length === 0 ? (
+            <div style={{ padding: '2rem 0.75rem', textAlign: 'center', color: '#64748b', fontSize: '0.78rem' }}>
+              No notes yet. Click <strong>+ New</strong> to create your first document.
+            </div>
+          ) : filteredNotes.map((note) => {
             const isActive = note.id === activeNoteId;
             return (
               <div
@@ -292,6 +326,34 @@ export default function NotesView({ onAddToast }) {
       </div>
 
       {/* Right Document Editor Canvas */}
+      {!activeNote ? (
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '2.5rem',
+          gap: '0.85rem',
+          backgroundColor: '#111726',
+          textAlign: 'center'
+        }}>
+          <FileText size={32} color="#818cf8" />
+          <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f8fafc' }}>
+            No documents created yet
+          </div>
+          <p style={{ fontSize: '0.82rem', color: '#64748b', maxWidth: '340px', margin: 0 }}>
+            Create meeting notes, specs, and project documentation scoped to your workspace.
+          </p>
+          <button
+            onClick={handleCreateNote}
+            className="btn btn-primary"
+            style={{ padding: '0.5rem 1rem', fontSize: '0.8rem', gap: '0.35rem' }}
+          >
+            <Plus size={14} />
+            <span>Create First Note</span>
+          </button>
+        </div>
+      ) : (
       <div style={{
         display: 'flex',
         flexDirection: 'column',
@@ -392,6 +454,7 @@ export default function NotesView({ onAddToast }) {
           />
         </div>
       </div>
+      )}
     </div>
   );
 }

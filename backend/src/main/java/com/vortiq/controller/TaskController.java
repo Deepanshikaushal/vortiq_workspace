@@ -9,6 +9,7 @@ import com.vortiq.service.TaskService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,7 +29,9 @@ public class TaskController {
     }
 
     private User getAuthenticatedUser(Authentication authentication) {
-        if (authentication == null) return null;
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+            return null;
+        }
         return userRepository.findByEmail(authentication.getName()).orElse(null);
     }
 
@@ -39,6 +42,10 @@ public class TaskController {
             @RequestParam(required = false) TaskPriority priority,
             @RequestParam(required = false) Long assignedToId,
             @RequestParam(required = false) String search) {
+        User currentUser = getAuthenticatedUser(SecurityContextHolder.getContext().getAuthentication());
+        if (currentUser != null) {
+            return taskService.getAuthorizedTasks(currentUser, workspaceId, status, priority, assignedToId, search);
+        }
         return taskService.getAllTasks(workspaceId, status, priority, assignedToId, search);
     }
 
@@ -100,6 +107,10 @@ public class TaskController {
 
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> getTaskStats(@RequestParam(required = false) Long workspaceId) {
+        User currentUser = getAuthenticatedUser(SecurityContextHolder.getContext().getAuthentication());
+        if (currentUser != null) {
+            return ResponseEntity.ok(taskService.getAuthorizedTaskStats(currentUser, workspaceId));
+        }
         return ResponseEntity.ok(taskService.getTaskStats(workspaceId));
     }
 }

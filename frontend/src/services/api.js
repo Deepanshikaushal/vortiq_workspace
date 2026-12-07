@@ -5,6 +5,33 @@ const TASKS_KEY = 'vortiq_tasks';
 const PROJECTS_KEY = 'vortiq_projects';
 const WORKSPACES_KEY = 'vortiq_workspaces';
 const ALL_USERS_KEY = 'vortiq_all_registered_users';
+const DEMO_MODE_KEY = 'vortiq_demo_mode';
+
+export function isDemoModeEnabled() {
+  try {
+    return localStorage.getItem(DEMO_MODE_KEY) === 'true';
+  } catch (e) {
+    return false;
+  }
+}
+
+export function setDemoModeEnabled(enabled) {
+  try {
+    if (enabled) {
+      localStorage.setItem(DEMO_MODE_KEY, 'true');
+    } else {
+      localStorage.removeItem(DEMO_MODE_KEY);
+    }
+  } catch (e) {}
+}
+
+export function clearWorkspaceCache() {
+  try {
+    [TASKS_KEY, PROJECTS_KEY, WORKSPACES_KEY, ALL_USERS_KEY, 'vortiq_workspace_messages', 'vortiq_discussions', 'vortiq_task_extras', 'vortiq_demo_tasks', 'vortiq_demo_projects'].forEach((k) => {
+      localStorage.removeItem(k);
+    });
+  } catch (e) {}
+}
 
 const INITIAL_DEMO_USERS = [
   {
@@ -117,46 +144,23 @@ export function getStoredAllUsers() {
   try {
     const data = localStorage.getItem(ALL_USERS_KEY);
     if (!data) {
-      localStorage.setItem(ALL_USERS_KEY, JSON.stringify(INITIAL_DEMO_USERS));
-      return INITIAL_DEMO_USERS;
+      if (isDemoModeEnabled()) {
+        localStorage.setItem(ALL_USERS_KEY, JSON.stringify(INITIAL_DEMO_USERS));
+        return INITIAL_DEMO_USERS;
+      }
+      return [];
     }
     const parsed = JSON.parse(data);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      localStorage.setItem(ALL_USERS_KEY, JSON.stringify(INITIAL_DEMO_USERS));
-      return INITIAL_DEMO_USERS;
-    }
-
-    // Sanitize any legacy personal demo entries cached in localStorage
-    let hasChanged = false;
-    const sanitized = parsed.map((u) => {
-      const combined = `${u?.username || ''} ${u?.name || ''} ${u?.email || ''}`.toLowerCase();
-      if (combined.includes('deepanshi') || combined.includes('kaushal')) {
-        hasChanged = true;
-        return {
-          ...u,
-          username: 'lead',
-          name: 'Workspace Lead',
-          email: 'lead@vortiq.com'
-        };
+      if (isDemoModeEnabled()) {
+        localStorage.setItem(ALL_USERS_KEY, JSON.stringify(INITIAL_DEMO_USERS));
+        return INITIAL_DEMO_USERS;
       }
-      return u;
-    });
-
-    // Merge in any missing demo profiles into the local list
-    const existingEmails = new Set(sanitized.map(u => (u.email || '').toLowerCase().trim()));
-    let updated = [...sanitized];
-    for (const demoU of INITIAL_DEMO_USERS) {
-      if (!existingEmails.has(demoU.email.toLowerCase().trim())) {
-        updated.push(demoU);
-        hasChanged = true;
-      }
+      return [];
     }
-    if (hasChanged) {
-      localStorage.setItem(ALL_USERS_KEY, JSON.stringify(updated));
-    }
-    return updated;
+    return parsed;
   } catch (e) {
-    return INITIAL_DEMO_USERS;
+    return isDemoModeEnabled() ? INITIAL_DEMO_USERS : [];
   }
 }
 
@@ -638,46 +642,24 @@ export function setStoredUser(user) {
 
 export function getStoredTasks() {
   try {
+    if (isDemoModeEnabled()) {
+      const demoData = localStorage.getItem('vortiq_demo_tasks');
+      if (demoData) return JSON.parse(demoData).map(t => normalizeTask(t));
+      return INITIAL_DEMO_TASKS.map(t => normalizeTask(t));
+    }
     const data = localStorage.getItem(TASKS_KEY);
-    if (!data) {
-      localStorage.setItem(TASKS_KEY, JSON.stringify(INITIAL_DEMO_TASKS));
-      return INITIAL_DEMO_TASKS;
-    }
+    if (!data) return [];
     const parsed = JSON.parse(data);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      localStorage.setItem(TASKS_KEY, JSON.stringify(INITIAL_DEMO_TASKS));
-      return INITIAL_DEMO_TASKS;
-    }
-    
-    // Ensure all demo tasks exist and merge default dependencies if missing
-    const hasAnyDeps = parsed.some(t => Array.isArray(t.dependencies) && t.dependencies.length > 0);
-    const demoMap = new Map(INITIAL_DEMO_TASKS.map(t => [t.id, t]));
-    
-    let merged = [...parsed];
-    INITIAL_DEMO_TASKS.forEach(dt => {
-      if (!merged.some(t => t.id === dt.id)) {
-        merged.push(dt);
-      }
-    });
-
-    return merged.map(t => {
-      const norm = normalizeTask(t);
-      if (!hasAnyDeps && demoMap.has(norm.id)) {
-        const demoT = demoMap.get(norm.id);
-        if (demoT.dependencies && demoT.dependencies.length > 0) {
-          norm.dependencies = [...demoT.dependencies];
-        }
-      }
-      return norm;
-    });
+    return Array.isArray(parsed) ? parsed.map(t => normalizeTask(t)) : [];
   } catch (e) {
-    return INITIAL_DEMO_TASKS;
+    return isDemoModeEnabled() ? INITIAL_DEMO_TASKS : [];
   }
 }
 
 export function saveStoredTasks(tasks) {
   try {
-    localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+    const key = isDemoModeEnabled() ? 'vortiq_demo_tasks' : TASKS_KEY;
+    localStorage.setItem(key, JSON.stringify(tasks));
   } catch (e) {
     console.error('Failed to save tasks to localStorage', e);
   }
@@ -685,20 +667,24 @@ export function saveStoredTasks(tasks) {
 
 export function getStoredProjects() {
   try {
-    const data = localStorage.getItem(PROJECTS_KEY);
-    if (!data) {
-      localStorage.setItem(PROJECTS_KEY, JSON.stringify(INITIAL_DEMO_PROJECTS));
+    if (isDemoModeEnabled()) {
+      const demoData = localStorage.getItem('vortiq_demo_projects');
+      if (demoData) return JSON.parse(demoData);
       return INITIAL_DEMO_PROJECTS;
     }
-    return JSON.parse(data);
+    const data = localStorage.getItem(PROJECTS_KEY);
+    if (!data) return [];
+    const parsed = JSON.parse(data);
+    return Array.isArray(parsed) ? parsed : [];
   } catch (e) {
-    return INITIAL_DEMO_PROJECTS;
+    return isDemoModeEnabled() ? INITIAL_DEMO_PROJECTS : [];
   }
 }
 
 export function saveStoredProjects(projects) {
   try {
-    localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+    const key = isDemoModeEnabled() ? 'vortiq_demo_projects' : PROJECTS_KEY;
+    localStorage.setItem(key, JSON.stringify(projects));
   } catch (e) {
     console.error('Failed to save projects to localStorage', e);
   }
@@ -706,14 +692,15 @@ export function saveStoredProjects(projects) {
 
 export function getStoredWorkspaces() {
   try {
-    const data = localStorage.getItem(WORKSPACES_KEY);
-    if (!data) {
-      localStorage.setItem(WORKSPACES_KEY, JSON.stringify(INITIAL_DEMO_WORKSPACES));
+    if (isDemoModeEnabled()) {
       return INITIAL_DEMO_WORKSPACES;
     }
-    return JSON.parse(data);
+    const data = localStorage.getItem(WORKSPACES_KEY);
+    if (!data) return [];
+    const parsed = JSON.parse(data);
+    return Array.isArray(parsed) ? parsed : [];
   } catch (e) {
-    return INITIAL_DEMO_WORKSPACES;
+    return isDemoModeEnabled() ? INITIAL_DEMO_WORKSPACES : [];
   }
 }
 
@@ -751,6 +738,8 @@ export async function login(email, password) {
   if (!res.ok) {
     throw new Error(data.message || 'Invalid email or password');
   }
+  clearWorkspaceCache();
+  setDemoModeEnabled(false);
   setAuthToken(data.token);
   if (data.user) {
     const cleanUser = sanitizeStoredUser(data.user);
@@ -783,6 +772,8 @@ export async function register(userData, optionalEmail, optionalPassword) {
   if (!res.ok) {
     throw new Error(data.message || 'Registration failed');
   }
+  clearWorkspaceCache();
+  setDemoModeEnabled(false);
   setAuthToken(data.token);
   if (data.user) {
     const cleanUser = sanitizeStoredUser(data.user);
@@ -795,6 +786,8 @@ export async function register(userData, optionalEmail, optionalPassword) {
 export function logout() {
   setAuthToken(null);
   setStoredUser(null);
+  clearWorkspaceCache();
+  setDemoModeEnabled(false);
 }
 
 // --- OTP Verification Helpers ---
@@ -950,56 +943,24 @@ export async function changePassword(currentPassword, newPassword) {
 }
 
 export async function fetchAllUsers(filters = {}) {
-  let backendUsers = [];
+  if (isDemoModeEnabled()) {
+    return filterUsersList(INITIAL_DEMO_USERS, filters);
+  }
   try {
     const res = await fetch(`${API_BASE_URL}/users`, {
       headers: getAuthHeaders(),
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        backendUsers = data;
+      if (Array.isArray(data)) {
+        return filterUsersList(data, filters);
       }
     }
   } catch (err) {
     // Offline fallback
   }
-
-  const stored = getStoredAllUsers();
-  let merged = [...stored];
-
-  if (backendUsers.length > 0) {
-    backendUsers.forEach(bu => {
-      const bEmail = (bu.email || '').toLowerCase().trim();
-      const existingIdx = merged.findIndex(m => (m.email && m.email.toLowerCase().trim() === bEmail) || String(m.id) === String(bu.id));
-      if (existingIdx >= 0) {
-        merged[existingIdx] = {
-          ...merged[existingIdx],
-          ...bu,
-          avatarUrl: bu.avatarUrl || merged[existingIdx].avatarUrl,
-          department: bu.department || merged[existingIdx].department,
-          phone: bu.phone || merged[existingIdx].phone,
-          bio: bu.bio || merged[existingIdx].bio
-        };
-      } else {
-        merged.push({
-          id: bu.id || Date.now(),
-          username: bu.username || bEmail.split('@')[0],
-          name: bu.name || bu.username || bEmail.split('@')[0],
-          email: bEmail,
-          phone: bu.phone || '',
-          department: bu.department || 'Engineering & Development',
-          bio: bu.bio || 'Workspace member',
-          role: bu.role || 'ROLE_USER',
-          avatarUrl: bu.avatarUrl || 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=140&auto=format&fit=crop&q=80',
-          status: 'ONLINE'
-        });
-      }
-    });
-  }
-
-  saveStoredAllUsers(merged);
-  return filterUsersList(merged, filters);
+  const currentUser = getStoredUser();
+  return currentUser ? filterUsersList([currentUser], filters) : [];
 }
 
 function filterUsersList(list, filters = {}) {
@@ -1030,12 +991,15 @@ export async function searchUsers(query = '') {
 
 // --- Workspace APIs ---
 export async function fetchWorkspaces() {
+  if (isDemoModeEnabled()) {
+    return INITIAL_DEMO_WORKSPACES;
+  }
   try {
     const res = await fetch(`${API_BASE_URL}/workspaces`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error('Failed to fetch workspaces');
     const ws = await res.json();
     saveStoredWorkspaces(ws);
-    return ws;
+    return Array.isArray(ws) ? ws : [];
   } catch (err) {
     return getStoredWorkspaces();
   }
@@ -1097,18 +1061,31 @@ export async function deleteWorkspace(id) {
 }
 
 export async function fetchWorkspaceMembers(workspaceId) {
+  if (isDemoModeEnabled()) {
+    return INITIAL_DEMO_USERS.map((u) => ({
+      id: u.id,
+      userId: u.id,
+      username: u.username,
+      name: u.name,
+      email: u.email,
+      phone: u.phone,
+      department: u.department,
+      bio: u.bio,
+      avatarUrl: u.avatarUrl,
+      role: (u.role || 'MEMBER').replace('ROLE_', ''),
+      status: u.status || 'ONLINE'
+    }));
+  }
+  if (!workspaceId) return [];
   try {
     const res = await fetch(`${API_BASE_URL}/workspaces/${workspaceId}/members`, {
       headers: getAuthHeaders(),
     });
     if (!res.ok) throw new Error('Failed to fetch workspace members');
-    return res.json();
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
   } catch (err) {
-    return [
-      { id: 1, userId: 1, username: 'lead', name: 'Workspace Lead', email: 'lead@vortiq.com', role: 'OWNER' },
-      { id: 2, userId: 2, username: 'sarah', name: 'Sarah Chen', email: 'sarah@vortiq.com', role: 'MEMBER' },
-      { id: 3, userId: 3, username: 'marcus', name: 'Marcus Vance', email: 'marcus@vortiq.com', role: 'MEMBER' }
-    ];
+    return [];
   }
 }
 
@@ -1170,6 +1147,17 @@ export async function checkApiHealth() {
 
 // --- Tasks & Projects APIs ---
 export async function fetchTasks(filters = {}) {
+  if (isDemoModeEnabled()) {
+    let demo = getStoredTasks();
+    if (filters.status) demo = demo.filter(t => t.status === filters.status);
+    if (filters.priority) demo = demo.filter(t => t.priority === filters.priority);
+    if (filters.search) {
+      const q = filters.search.toLowerCase();
+      demo = demo.filter(t => (t.title && t.title.toLowerCase().includes(q)) || (t.description && t.description.toLowerCase().includes(q)));
+    }
+    return demo;
+  }
+  if (!filters.workspaceId) return [];
   try {
     const query = new URLSearchParams();
     if (filters.workspaceId) query.append('workspaceId', filters.workspaceId);
@@ -1186,76 +1174,66 @@ export async function fetchTasks(filters = {}) {
     saveStoredTasks(normalized);
     return normalized;
   } catch (err) {
-    let tasks = getStoredTasks().map(t => normalizeTask(t));
-    if (filters.workspaceId) {
-      tasks = tasks.filter(t => !t.workspaceId || String(t.workspaceId) === String(filters.workspaceId));
-    }
-    if (filters.status) tasks = tasks.filter(t => t.status === filters.status);
-    if (filters.priority) tasks = tasks.filter(t => t.priority === filters.priority);
-    if (filters.search) {
-      const q = filters.search.toLowerCase();
-      tasks = tasks.filter(t => (t.title && t.title.toLowerCase().includes(q)) || (t.description && t.description.toLowerCase().includes(q)));
-    }
-    return tasks;
+    return [];
   }
 }
 
 export async function fetchTaskStats(workspaceId = null) {
-  try {
-    const query = workspaceId ? `?workspaceId=${workspaceId}` : '';
-    const res = await fetch(`${API_BASE_URL}/tasks/stats${query}`, { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error('Failed to fetch task stats');
-    return res.json();
-  } catch (err) {
-    let tasks = getStoredTasks();
-    if (workspaceId) {
-      tasks = tasks.filter(t => !t.workspaceId || String(t.workspaceId) === String(workspaceId));
-    }
+  if (isDemoModeEnabled()) {
+    const tasks = getStoredTasks();
     const total = tasks.length;
     const todo = tasks.filter(t => t.status === 'TODO').length;
     const inProgress = tasks.filter(t => t.status === 'IN_PROGRESS').length;
     const inReview = tasks.filter(t => t.status === 'IN_REVIEW').length;
     const completed = tasks.filter(t => t.status === 'COMPLETED').length;
-    const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
-    return { total, todo, inProgress, inReview, completed, completionRate };
+    return { total, todo, inProgress, inReview, completed, completionRate: total > 0 ? Math.round((completed / total) * 100) : 0 };
+  }
+  if (!workspaceId) return { total: 0, todo: 0, inProgress: 0, inReview: 0, completed: 0, completionRate: 0 };
+  try {
+    const query = `?workspaceId=${workspaceId}`;
+    const res = await fetch(`${API_BASE_URL}/tasks/stats${query}`, { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Failed to fetch task stats');
+    return res.json();
+  } catch (err) {
+    return { total: 0, todo: 0, inProgress: 0, inReview: 0, completed: 0, completionRate: 0 };
   }
 }
 
 export async function fetchProjects(workspaceId = null) {
+  if (isDemoModeEnabled()) {
+    return getStoredProjects();
+  }
+  if (!workspaceId) return [];
   try {
-    const query = workspaceId ? `?workspaceId=${workspaceId}` : '';
+    const query = `?workspaceId=${workspaceId}`;
     const res = await fetch(`${API_BASE_URL}/projects${query}`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error('Failed to fetch projects');
     const proj = await res.json();
-    saveStoredProjects(proj);
-    return proj;
+    const list = Array.isArray(proj) ? proj : [];
+    saveStoredProjects(list);
+    return list;
   } catch (err) {
-    let projects = getStoredProjects();
-    if (workspaceId) {
-      projects = projects.filter(p => !p.workspaceId || String(p.workspaceId) === String(workspaceId));
-    }
-    return projects;
+    return [];
   }
 }
 
 export async function createProject(projectData) {
-  try {
-    const res = await fetch(`${API_BASE_URL}/projects`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(projectData),
-    });
-    if (!res.ok) throw new Error('Failed to create project');
-    const created = await res.json();
-    const current = getStoredProjects();
-    saveStoredProjects([...current, created]);
-    return created;
-  } catch (err) {
+  if (isDemoModeEnabled()) {
     const current = getStoredProjects();
     const created = { id: Date.now(), ...projectData };
     saveStoredProjects([...current, created]);
     return created;
   }
+  const res = await fetch(`${API_BASE_URL}/projects`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(projectData),
+  });
+  if (!res.ok) throw new Error('Failed to create project');
+  const created = await res.json();
+  const current = getStoredProjects();
+  saveStoredProjects([...current, created]);
+  return created;
 }
 
 export async function updateProject(id, projectData) {
@@ -1294,20 +1272,7 @@ export async function deleteProject(id) {
 }
 
 export async function createTask(taskData) {
-  try {
-    const res = await fetch(`${API_BASE_URL}/tasks`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(taskData),
-    });
-    if (!res.ok) throw new Error('Failed to create task');
-    const created = await res.json();
-    saveTaskExtras(created.id, taskData);
-    const normalized = normalizeTask({ ...taskData, ...created, id: created.id });
-    const current = getStoredTasks();
-    saveStoredTasks([normalized, ...current]);
-    return normalized;
-  } catch (err) {
+  if (isDemoModeEnabled()) {
     const current = getStoredTasks();
     const id = Date.now();
     saveTaskExtras(id, taskData);
@@ -1315,28 +1280,39 @@ export async function createTask(taskData) {
     saveStoredTasks([created, ...current]);
     return created;
   }
+  const res = await fetch(`${API_BASE_URL}/tasks`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(taskData),
+  });
+  if (!res.ok) throw new Error('Failed to create task');
+  const created = await res.json();
+  saveTaskExtras(created.id, taskData);
+  const normalized = normalizeTask({ ...taskData, ...created, id: created.id });
+  const current = getStoredTasks();
+  saveStoredTasks([normalized, ...current]);
+  return normalized;
 }
 
 export async function updateTask(id, taskData) {
   saveTaskExtras(id, taskData);
-  try {
-    const res = await fetch(`${API_BASE_URL}/tasks/${id}`, {
-      method: 'PUT',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(taskData),
-    });
-    if (!res.ok) throw new Error('Failed to update task');
-    const updated = await res.json();
-    const normalized = normalizeTask({ ...taskData, ...updated, id: updated.id || id });
-    const current = getStoredTasks();
-    saveStoredTasks(current.map(t => String(t.id) === String(id) ? normalized : t));
-    return normalized;
-  } catch (err) {
+  if (isDemoModeEnabled()) {
     const current = getStoredTasks();
     const updated = current.map(t => String(t.id) === String(id) ? normalizeTask({ ...t, ...taskData }) : t);
     saveStoredTasks(updated);
     return updated.find(t => String(t.id) === String(id));
   }
+  const res = await fetch(`${API_BASE_URL}/tasks/${id}`, {
+    method: 'PUT',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(taskData),
+  });
+  if (!res.ok) throw new Error('Failed to update task');
+  const updated = await res.json();
+  const normalized = normalizeTask({ ...taskData, ...updated, id: updated.id || id });
+  const current = getStoredTasks();
+  saveStoredTasks(current.map(t => String(t.id) === String(id) ? normalized : t));
+  return normalized;
 }
 
 export async function assignTask(taskId, assigneeId) {
@@ -1360,35 +1336,35 @@ export async function assignTask(taskId, assigneeId) {
 }
 
 export async function updateTaskStatus(id, newStatus) {
-  try {
-    const res = await fetch(`${API_BASE_URL}/tasks/${id}/status`, {
-      method: 'PATCH',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({ status: newStatus }),
-    });
-    if (!res.ok) throw new Error('Failed to update task status');
-    const updated = await res.json();
-    const current = getStoredTasks();
-    saveStoredTasks(current.map(t => String(t.id) === String(id) ? updated : t));
-    return updated;
-  } catch (err) {
+  if (isDemoModeEnabled()) {
     const current = getStoredTasks();
     const updated = current.map(t => String(t.id) === String(id) ? { ...t, status: newStatus } : t);
     saveStoredTasks(updated);
     return updated.find(t => String(t.id) === String(id));
   }
+  const res = await fetch(`${API_BASE_URL}/tasks/${id}/status`, {
+    method: 'PATCH',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ status: newStatus }),
+  });
+  if (!res.ok) throw new Error('Failed to update task status');
+  const updated = await res.json();
+  const current = getStoredTasks();
+  saveStoredTasks(current.map(t => String(t.id) === String(id) ? normalizeTask(updated) : t));
+  return updated;
 }
 
 export async function deleteTask(id) {
-  try {
-    const res = await fetch(`${API_BASE_URL}/tasks/${id}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders(),
-    });
-    if (!res.ok) throw new Error('Failed to delete task');
-  } catch (err) {
-    // local fallback
+  if (isDemoModeEnabled()) {
+    const current = getStoredTasks();
+    saveStoredTasks(current.filter(t => String(t.id) !== String(id)));
+    return true;
   }
+  const res = await fetch(`${API_BASE_URL}/tasks/${id}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error('Failed to delete task');
   const current = getStoredTasks();
   saveStoredTasks(current.filter(t => String(t.id) !== String(id)));
   return true;
@@ -1428,14 +1404,12 @@ const INITIAL_DEMO_MESSAGES = [
 
 export function getStoredMessages() {
   try {
+    if (!isDemoModeEnabled()) return [];
     const data = localStorage.getItem(MESSAGES_KEY);
-    if (!data) {
-      localStorage.setItem(MESSAGES_KEY, JSON.stringify(INITIAL_DEMO_MESSAGES));
-      return INITIAL_DEMO_MESSAGES;
-    }
+    if (!data) return INITIAL_DEMO_MESSAGES;
     return JSON.parse(data);
   } catch (e) {
-    return INITIAL_DEMO_MESSAGES;
+    return isDemoModeEnabled() ? INITIAL_DEMO_MESSAGES : [];
   }
 }
 
@@ -1448,6 +1422,10 @@ export function saveStoredMessages(messages) {
 }
 
 export async function fetchMessages(workspaceId) {
+  if (isDemoModeEnabled()) {
+    return getStoredMessages();
+  }
+  if (!workspaceId) return [];
   try {
     const res = await fetch(`${API_BASE_URL}/messages?workspaceId=${workspaceId}`, {
       headers: getAuthHeaders(),
@@ -1455,10 +1433,9 @@ export async function fetchMessages(workspaceId) {
     if (!res.ok) throw new Error('Failed to fetch messages');
     const msgs = await res.json();
     saveStoredMessages(msgs);
-    return msgs;
+    return Array.isArray(msgs) ? msgs : [];
   } catch (err) {
-    const msgs = getStoredMessages();
-    return msgs.filter(m => !m.workspaceId || String(m.workspaceId) === String(workspaceId));
+    return [];
   }
 }
 
@@ -1576,14 +1553,12 @@ const INITIAL_DEMO_DISCUSSIONS = [
 
 export function getStoredDiscussions() {
   try {
+    if (!isDemoModeEnabled()) return [];
     const data = localStorage.getItem(DISCUSSIONS_KEY);
-    if (!data) {
-      localStorage.setItem(DISCUSSIONS_KEY, JSON.stringify(INITIAL_DEMO_DISCUSSIONS));
-      return INITIAL_DEMO_DISCUSSIONS;
-    }
+    if (!data) return INITIAL_DEMO_DISCUSSIONS;
     return JSON.parse(data);
   } catch (e) {
-    return INITIAL_DEMO_DISCUSSIONS;
+    return isDemoModeEnabled() ? INITIAL_DEMO_DISCUSSIONS : [];
   }
 }
 
@@ -1596,6 +1571,11 @@ export function saveStoredDiscussions(discussions) {
 }
 
 export async function fetchDiscussions(workspaceId, category = '') {
+  if (isDemoModeEnabled()) {
+    const list = getStoredDiscussions();
+    return list.filter(d => !category || category === 'ALL' || d.category === category);
+  }
+  if (!workspaceId) return [];
   try {
     const query = category && category !== 'ALL' ? `&category=${category}` : '';
     const res = await fetch(`${API_BASE_URL}/discussions?workspaceId=${workspaceId}${query}`, {
@@ -1604,14 +1584,9 @@ export async function fetchDiscussions(workspaceId, category = '') {
     if (!res.ok) throw new Error('Failed to fetch discussions');
     const data = await res.json();
     saveStoredDiscussions(data);
-    return data;
+    return Array.isArray(data) ? data : [];
   } catch (err) {
-    const list = getStoredDiscussions();
-    return list.filter(d => {
-      const matchWs = !d.workspaceId || String(d.workspaceId) === String(workspaceId);
-      const matchCat = !category || category === 'ALL' || d.category === category;
-      return matchWs && matchCat;
-    });
+    return [];
   }
 }
 

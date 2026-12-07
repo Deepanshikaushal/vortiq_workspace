@@ -5,7 +5,7 @@ import { getAuthHeaders } from '../services/api';
 const API_AI = '/api/ai';
 const API_ANALYTICS = '/api/analytics';
 
-export default function AiAnalyticsDashboard({ currentUser }) {
+export default function AiAnalyticsDashboard({ currentUser, activeWorkspace }) {
   const [kpis, setKpis] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -40,12 +40,13 @@ export default function AiAnalyticsDashboard({ currentUser }) {
     fetchKpis();
     runPriorityPrediction();
     runRiskPrediction();
-  }, []);
+  }, [activeWorkspace?.id]);
 
   const fetchKpis = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_ANALYTICS}/kpi`, { headers: getAuthHeaders() });
+      const wsQuery = activeWorkspace?.id ? `?workspaceId=${encodeURIComponent(activeWorkspace.id)}` : '';
+      const response = await fetch(`${API_ANALYTICS}/kpi${wsQuery}`, { headers: getAuthHeaders() });
       if (response.ok) {
         setKpis(await response.json());
       }
@@ -192,14 +193,14 @@ export default function AiAnalyticsDashboard({ currentUser }) {
             <TrendingUp size={16} color="#10b981" />
           </div>
           <div style={{ marginTop: '0.5rem', fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
-            {kpis?.completionRate ?? 75.0}%
+            {kpis?.completionRate ?? 0}%
           </div>
           <div style={{ marginTop: '0.5rem', width: '100%', height: '6px', borderRadius: '9999px', backgroundColor: 'var(--bg-surface)', overflow: 'hidden' }}>
-            <div style={{ height: '100%', backgroundColor: '#10b981', width: `${kpis?.completionRate ?? 75}%` }} />
+            <div style={{ height: '100%', backgroundColor: '#10b981', width: `${kpis?.completionRate ?? 0}%` }} />
           </div>
           <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
-            <span>{kpis?.completedTasks ?? 12} Done</span>
-            <span>{kpis?.totalTasks ?? 16} Total Tasks</span>
+            <span>{kpis?.completedTasks ?? 0} Done</span>
+            <span>{kpis?.totalTasks ?? 0} Total Tasks</span>
           </div>
         </div>
 
@@ -209,10 +210,14 @@ export default function AiAnalyticsDashboard({ currentUser }) {
             <Brain size={16} color="#a855f7" />
           </div>
           <div style={{ marginTop: '0.5rem', fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
-            92.4 <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#c4b5fd' }}>/100</span>
+            {(kpis?.totalTasks ?? 0) === 0 ? '—' : Math.min(100, Math.round(50 + ((kpis?.completionRate ?? 0) * 0.5)))} <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#c4b5fd' }}>/100</span>
           </div>
-          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>Optimal Sprint Velocity</div>
-          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Low Critical Path Friction</div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: (kpis?.totalTasks ?? 0) === 0 ? 'var(--text-muted)' : '#10b981', fontWeight: 600 }}>
+            {(kpis?.totalTasks ?? 0) === 0 ? 'Awaiting Workspace Tasks' : 'Live Workspace Velocity'}
+          </div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            {kpis?.blockedTasks ?? 0} Blocked Task{(kpis?.blockedTasks ?? 0) === 1 ? '' : 's'}
+          </div>
         </div>
 
         <div className="glass-card" style={{ padding: '1.2rem' }}>
@@ -221,10 +226,12 @@ export default function AiAnalyticsDashboard({ currentUser }) {
             <Users size={16} color="#38bdf8" />
           </div>
           <div style={{ marginTop: '0.5rem', fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
-            {kpis?.totalEmployees ?? 4} Members
+            {kpis?.totalUsers ?? kpis?.totalEmployees ?? 1} Member{(kpis?.totalUsers ?? kpis?.totalEmployees ?? 1) === 1 ? '' : 's'}
           </div>
-          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#38bdf8', fontWeight: 600 }}>Active Workspace Roster</div>
-          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Engineering, Product, DevOps, Design</div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#38bdf8', fontWeight: 600 }}>Authorized Workspace Roster</div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            {kpis?.totalProjects ?? 0} Active Project{(kpis?.totalProjects ?? 0) === 1 ? '' : 's'}
+          </div>
         </div>
 
         <div className="glass-card" style={{ padding: '1.2rem' }}>
@@ -233,11 +240,11 @@ export default function AiAnalyticsDashboard({ currentUser }) {
             <ShieldCheck size={16} color="#06b6d4" />
           </div>
           <div style={{ marginTop: '0.5rem', fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
-            ${kpis?.netIncome ? kpis.netIncome.toLocaleString() : '47,280'}
+            ${(kpis?.netIncome ?? 0).toLocaleString()}
           </div>
-          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#38bdf8', fontWeight: 600 }}>+90.0% Cash Margin</div>
+          <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#38bdf8', fontWeight: 600 }}>Ledger Balance</div>
           <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            ${kpis?.totalRevenue ? kpis.totalRevenue.toLocaleString() : '52,500'} Invoiced
+            ${(kpis?.totalRevenue ?? 0).toLocaleString()} Invoiced
           </div>
         </div>
       </div>

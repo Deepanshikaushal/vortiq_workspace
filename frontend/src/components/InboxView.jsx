@@ -55,22 +55,51 @@ const INITIAL_INBOX = [
   }
 ];
 
-export default function InboxView({ onNavigateTask, onAddToast }) {
-  const [items, setItems] = useState(INITIAL_INBOX);
+export default function InboxView({ onNavigateTask, onAddToast, currentUser, demoMode = false }) {
+  const storageKey = `vortiq_inbox_${currentUser?.id || 'user'}`;
+  const [items, setItems] = useState(() => {
+    if (demoMode) return INITIAL_INBOX;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
   const [filter, setFilter] = useState('ALL'); // 'ALL' | 'UNREAD' | 'MENTIONS' | 'ASSIGNMENTS'
 
+  React.useEffect(() => {
+    if (demoMode) {
+      setItems(INITIAL_INBOX);
+    } else {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        setItems(saved ? JSON.parse(saved) : []);
+      } catch (e) {
+        setItems([]);
+      }
+    }
+  }, [demoMode, storageKey]);
+
+  const persistItems = (next) => {
+    setItems(next);
+    if (!demoMode) {
+      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch (e) {}
+    }
+  };
+
   const markAllRead = () => {
-    setItems(items.map((i) => ({ ...i, isRead: true })));
+    persistItems(items.map((i) => ({ ...i, isRead: true })));
     onAddToast?.('Marked all inbox items as read', 'success');
   };
 
   const toggleRead = (id) => {
-    setItems(items.map((i) => (i.id === id ? { ...i, isRead: !i.isRead } : i)));
+    persistItems(items.map((i) => (i.id === id ? { ...i, isRead: !i.isRead } : i)));
   };
 
   const deleteItem = (id, e) => {
     e.stopPropagation();
-    setItems(items.filter((i) => i.id !== id));
+    persistItems(items.filter((i) => i.id !== id));
     onAddToast?.('Notification dismissed', 'info');
   };
 
@@ -192,8 +221,13 @@ export default function InboxView({ onNavigateTask, onAddToast }) {
         overflow: 'hidden'
       }}>
         {filteredItems.length === 0 ? (
-          <div style={{ padding: '3rem 1rem', textAlign: 'center', color: '#64748b', fontSize: '0.875rem' }}>
-            No notifications in this filter view.
+          <div style={{ padding: '3rem 1.25rem', textAlign: 'center', color: '#64748b', fontSize: '0.875rem' }}>
+            <div style={{ color: '#e2e8f0', fontWeight: 700, marginBottom: '0.35rem' }}>
+              Your inbox is clean
+            </div>
+            <div>
+              Mentions, task assignments, and workspace alerts will appear here when team activity occurs.
+            </div>
           </div>
         ) : (
           filteredItems.map((item, idx) => (

@@ -33,23 +33,23 @@ public class WorkspaceController {
         if (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getPrincipal())) {
             return userRepository.findByEmail(authentication.getName()).orElse(null);
         }
-        return userRepository.findAll().stream().findFirst().orElse(null);
+        return null;
     }
 
     @GetMapping
     public ResponseEntity<List<WorkspaceDto>> getWorkspaces(Authentication authentication) {
         User user = getAuthenticatedUser(authentication);
-        if (user != null) {
-            return ResponseEntity.ok(workspaceService.getUserWorkspaces(user));
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        return ResponseEntity.ok(workspaceService.getAllWorkspaces());
+        return ResponseEntity.ok(workspaceService.getUserWorkspaces(user));
     }
 
     @PostMapping
     public ResponseEntity<WorkspaceDto> createWorkspace(@RequestBody Workspace workspace, Authentication authentication) {
         User user = getAuthenticatedUser(authentication);
         if (user == null) {
-            user = userRepository.findAll().stream().findFirst().orElseThrow(() -> new IllegalStateException("No user available"));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         WorkspaceDto created = workspaceService.createWorkspace(workspace, user);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);

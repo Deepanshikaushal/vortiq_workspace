@@ -36,6 +36,18 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
             @Param("assignedToId") Long assignedToId,
             @Param("search") String search);
 
+    @Query("SELECT t FROM Task t WHERE t.workspace.id IN :workspaceIds AND " +
+           "(:status IS NULL OR t.status = :status) AND " +
+           "(:priority IS NULL OR t.priority = :priority) AND " +
+           "(:assignedToId IS NULL OR t.assignedTo.id = :assignedToId) AND " +
+           "(:search IS NULL OR LOWER(t.title) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(t.description) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(t.category) LIKE LOWER(CONCAT('%', :search, '%')))")
+    List<Task> filterTasksByWorkspaceIds(
+            @Param("workspaceIds") List<Long> workspaceIds,
+            @Param("status") TaskStatus status,
+            @Param("priority") TaskPriority priority,
+            @Param("assignedToId") Long assignedToId,
+            @Param("search") String search);
+
     long countByStatus(TaskStatus status);
 
     @Query("SELECT COUNT(t) FROM Task t WHERE (:workspaceId IS NULL OR t.workspace.id = :workspaceId) AND t.status = :status")
@@ -43,4 +55,10 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     @Query("SELECT COUNT(t) FROM Task t WHERE (:workspaceId IS NULL OR t.workspace.id = :workspaceId)")
     long countByWorkspaceId(@Param("workspaceId") Long workspaceId);
+
+    @Query("SELECT COUNT(t) FROM Task t WHERE t.workspace.id IN :workspaceIds AND t.status = :status")
+    long countByWorkspaceIdInAndStatus(@Param("workspaceIds") List<Long> workspaceIds, @Param("status") TaskStatus status);
+
+    @Query("SELECT COUNT(t) FROM Task t WHERE t.workspace.id IN :workspaceIds")
+    long countByWorkspaceIdIn(@Param("workspaceIds") List<Long> workspaceIds);
 }

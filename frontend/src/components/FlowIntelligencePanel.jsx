@@ -41,96 +41,84 @@ export default function FlowIntelligencePanel({
   const [resolvedInsightIds, setResolvedInsightIds] = useState(new Set());
   const [reschedulingId, setReschedulingId] = useState(null);
 
-  // Observed workspace intelligence signals
-  const initialObservations = [
-    {
-      id: 'sig-1',
-      category: 'DEADLINES',
-      severity: 'CRITICAL',
-      title: '3 tasks are approaching their deadlines',
-      subtitle: 'OAuth2 token handshake, DB partitioning, and OpenAPI schema need to be merged within the next 4 hours.',
-      details: 'Based on your team velocity of ~45m per review, starting now gives sufficient runway before staging deploy window (18:00 UTC).',
-      recommendation: 'Prioritize OAuth2 handshake first to unblock frontend auth team.',
-      impact: 'Avoids staging release candidate regression.',
-      actions: ['Reschedule', 'Open', 'Ask Flow']
-    },
-    {
-      id: 'sig-2',
-      category: 'INACTIVITY',
-      severity: 'WARNING',
-      title: "Project 'Cloud Infrastructure' has been inactive for 4 days",
-      subtitle: 'No commits, task updates, or PR merges detected since Thursday.',
-      details: 'Sprint burndown trajectory has flattened by 18%. 2 pending tasks remain in TODO without assignees.',
-      recommendation: 'Schedule a 10m pulse check with Marcus Vance or assign tasks to active sprint backlog.',
-      impact: 'Prevents sprint rollover delay.',
-      actions: ['Resolve', 'Open', 'Ask Flow']
-    },
-    {
-      id: 'sig-3',
-      category: 'COMMUNICATION',
-      severity: 'HIGH',
-      title: 'Sarah is waiting for your response',
-      subtitle: 'Comment in #team-architecture: "Should we throttle per workspace token or per IP address?"',
-      details: 'Posted 24 minutes ago. Thread is holding up the rate limiting middleware PR submission.',
-      recommendation: 'Recommend per-workspace token throttling with fallback to IP for unauthenticated routes.',
-      impact: 'Unblocks PR #108 merge.',
-      actions: ['Resolve', 'Open', 'Ask Flow']
-    },
-    {
-      id: 'sig-4',
-      category: 'DUPLICATE',
-      severity: 'INFO',
-      title: 'Two tasks appear to be duplicates',
-      subtitle: '"Refactor login session" (#102) and "Implement OAuth2 PKCE Token Flow" (#109) have 84% scope overlap.',
-      details: 'Both tasks specify token storage in secure cookies and redirect URL callback validation.',
-      recommendation: 'Merge #102 into #109 and archive duplicate to consolidate acceptance criteria.',
-      impact: 'Saves estimated 1.5 hours of redundant QA testing.',
-      actions: ['Resolve', 'Open', 'Ask Flow']
-    },
-    {
-      id: 'sig-5',
-      category: 'SCHEDULE',
-      severity: 'SCHEDULE',
-      title: 'You have 2.5 hours of meetings tomorrow',
-      subtitle: 'Design Review (10:00), Sprint Retrospective (14:00), and Client Architecture Demo (16:30).',
-      details: 'Leaves only one unbroken 90-minute focus window tomorrow between 11:30 and 13:00.',
-      recommendation: 'Reserve tomorrow 11:30 - 13:00 for deep code review before meetings begin.',
-      impact: 'Protects deep work block from ad-hoc interruptions.',
-      actions: ['Resolve', 'Ask Flow']
+  // Dynamic workspace intelligence signals from real tasks & projects
+  const observations = React.useMemo(() => {
+    const list = [];
+    const todayIso = new Date().toISOString().split('T')[0];
+    const safeTasks = Array.isArray(tasks) ? tasks : [];
+    const openTasks = safeTasks.filter((t) => t.status !== 'COMPLETED');
+    const overdue = openTasks.filter((t) => t.dueDate && t.dueDate < todayIso);
+    const blocked = openTasks.filter((t) => t.status === 'BLOCKED');
+    const urgent = openTasks.filter((t) => t.priority === 'URGENT');
+
+    if (overdue.length > 0) {
+      list.push({
+        id: 'sig-overdue',
+        category: 'DEADLINES',
+        severity: 'CRITICAL',
+        title: `${overdue.length} task${overdue.length === 1 ? ' has' : 's have'} passed deadline`,
+        subtitle: overdue.slice(0, 2).map((t) => t.title).join(', '),
+        details: 'Review due dates or mark completed items done.',
+        recommendation: 'Open Tasks view to triage overdue deliverables.',
+        impact: 'Restores schedule accuracy.',
+        actions: ['Reschedule', 'Open', 'Ask Flow']
+      });
     }
-  ];
+    if (blocked.length > 0) {
+      list.push({
+        id: 'sig-blocked',
+        category: 'INACTIVITY',
+        severity: 'HIGH',
+        title: `${blocked.length} blocked task${blocked.length === 1 ? '' : 's'} detected`,
+        subtitle: blocked.slice(0, 2).map((t) => t.title).join(', '),
+        details: 'Unblocking these tasks frees sprint progression.',
+        recommendation: 'Review dependencies or reassign blocked tasks.',
+        impact: 'Prevents downstream delays.',
+        actions: ['Resolve', 'Open', 'Ask Flow']
+      });
+    }
+    if (urgent.length > 0) {
+      list.push({
+        id: 'sig-urgent',
+        category: 'SCHEDULE',
+        severity: 'HIGH',
+        title: `${urgent.length} urgent priority item${urgent.length === 1 ? '' : 's'} open`,
+        subtitle: urgent.slice(0, 2).map((t) => t.title).join(', '),
+        details: 'Prioritize these items inside Focus Now.',
+        recommendation: 'Start a 45m focus block on the top urgent item.',
+        impact: 'Maintains delivery momentum.',
+        actions: ['Resolve', 'Open', 'Ask Flow']
+      });
+    }
+    return list;
+  }, [tasks]);
 
-  const [observations, setObservations] = useState(initialObservations);
+  const completedCount = (Array.isArray(tasks) ? tasks : []).filter((t) => t.status === 'COMPLETED').length;
+  const openTasksList = (Array.isArray(tasks) ? tasks : []).filter((t) => t.status !== 'COMPLETED');
+  const blockedCount = openTasksList.filter((t) => t.status === 'BLOCKED').length;
+  const todayIso = new Date().toISOString().split('T')[0];
+  const dueSoonList = openTasksList.filter((t) => t.dueDate && t.dueDate >= todayIso);
 
-  // Smart Brief Day Data
   const smartBriefData = {
     date: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
-    whatChangedYesterday: [
-      '7 tasks completed across Core Platform & Mobile Companion',
-      'Marcus Vance merged PR #114 (PostgreSQL Index Optimization · 6.8ms latency achieved)',
-      'Sprint 18 overall velocity increased by +12%'
-    ],
-    whatMattersToday: [
-      'Deploy authentication token handshake to staging environment before 18:00',
-      'Resolve PostgreSQL connection pool configuration blocker'
-    ],
-    deadlines: [
-      'OAuth2 PKCE handshake (Due today 18:00 UTC)',
-      'Swagger OpenAPI 3.0 specification update (Due tonight 20:00 UTC)'
-    ],
-    blockers: [
-      '1 active blocker: DB schema migration approval pending Tech Lead sign-off'
-    ],
-    teamActivity: [
-      'Alex Rivera, Sarah Chen, and Marcus Vance are active in workspace',
-      '14 git commits pushed to main in the last 24h'
-    ],
-    suggestedFocusOrder: [
-      { order: 1, title: 'Finish authentication flow & PKCE token handshake', time: '45m', reason: 'High impact · Unblocks staging deploy' },
-      { order: 2, title: "Reply to Sarah's API rate limiting thread", time: '10m', reason: 'Unblocks middleware PR' },
-      { order: 3, title: 'Review PR #104 from Marcus Vance', time: '30m', reason: 'Final database milestone' },
-      { order: 4, title: 'Inspect PostgreSQL connection pool settings', time: '20m', reason: 'Prevents weekend bottleneck' }
-    ]
+    whatChangedYesterday: tasks.length === 0
+      ? ['No task activity recorded yet in this workspace.']
+      : [`${completedCount} task${completedCount === 1 ? '' : 's'} completed across ${projects.length} project${projects.length === 1 ? '' : 's'}`],
+    whatMattersToday: openTasksList.length === 0
+      ? ['Create your first project or task to build today’s execution brief.']
+      : openTasksList.slice(0, 2).map((t) => t.title),
+    deadlines: dueSoonList.length === 0
+      ? ['No upcoming deadlines scheduled']
+      : dueSoonList.slice(0, 2).map((t) => `${t.title} (Due ${t.dueDate})`),
+    blockers: blockedCount === 0
+      ? ['0 active blockers']
+      : [`${blockedCount} task${blockedCount === 1 ? '' : 's'} marked BLOCKED`],
+    suggestedFocusOrder: openTasksList.slice(0, 4).map((t, idx) => ({
+      order: idx + 1,
+      title: t.title,
+      time: t.estimatedTime || '45m',
+      reason: `${t.priority || 'MEDIUM'} · ${(t.status || 'TODO').replace('_', ' ')}`
+    }))
   };
 
   const handleResolveAction = (obs) => {
@@ -240,7 +228,7 @@ export default function FlowIntelligencePanel({
                 }} />
               </div>
               <p style={{ fontSize: '0.68rem', color: '#64748b', margin: '2px 0 0' }}>
-                Observing 3 active projects · Context engine active
+                Observing {projects.length} project{projects.length === 1 ? '' : 's'} &amp; {tasks.length} task{tasks.length === 1 ? '' : 's'}
               </p>
             </div>
           </div>
@@ -614,7 +602,7 @@ export default function FlowIntelligencePanel({
                     Deadlines
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#cbd5e1', lineHeight: 1.3 }}>
-                    2 deliverables due today by 18:00
+                    {smartBriefData.deadlines[0]}
                   </div>
                 </div>
 
@@ -623,7 +611,7 @@ export default function FlowIntelligencePanel({
                     Active Blockers
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#cbd5e1', lineHeight: 1.3 }}>
-                    1 schema approval pending
+                    {smartBriefData.blockers[0]}
                   </div>
                 </div>
               </div>
@@ -648,7 +636,11 @@ export default function FlowIntelligencePanel({
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                  {smartBriefData.suggestedFocusOrder.map((step) => (
+                  {smartBriefData.suggestedFocusOrder.length === 0 ? (
+                    <div style={{ fontSize: '0.75rem', color: '#64748b', padding: '0.5rem 0' }}>
+                      No active tasks queued yet.
+                    </div>
+                  ) : smartBriefData.suggestedFocusOrder.map((step) => (
                     <div
                       key={step.order}
                       style={{

@@ -25,7 +25,7 @@ import {
   RefreshCw,
   X
 } from 'lucide-react';
-import { fetchAllUsers, inviteWorkspaceMember } from '../services/api';
+import { fetchWorkspaceMembers, inviteWorkspaceMember } from '../services/api';
 
 const DEPARTMENTS = [
   'ALL',
@@ -54,6 +54,7 @@ export default function MembersDirectory({
   activeWorkspace,
   tasks = [],
   currentUser,
+  demoMode = false,
   onOpenCreateTaskWithAssignee,
   onOpenChatWithMember,
   addToast
@@ -76,10 +77,31 @@ export default function MembersDirectory({
   const loadMembers = async () => {
     setLoading(true);
     try {
-      const data = await fetchAllUsers();
-      setUsers(Array.isArray(data) ? data : []);
+      const wsId = activeWorkspace?.id || null;
+      const data = wsId ? await fetchWorkspaceMembers(wsId) : [];
+      const list = Array.isArray(data) ? data : [];
+      if (list.length > 0) {
+        setUsers(list);
+      } else if (currentUser) {
+        setUsers([{
+          id: currentUser.id,
+          userId: currentUser.id,
+          username: currentUser.username,
+          name: currentUser.name,
+          email: currentUser.email,
+          phone: currentUser.phone,
+          department: currentUser.department || 'Workspace Owner',
+          bio: currentUser.bio || 'Workspace Owner',
+          role: currentUser.role || 'OWNER',
+          avatarUrl: currentUser.avatarUrl,
+          status: 'ONLINE'
+        }]);
+      } else {
+        setUsers([]);
+      }
     } catch (e) {
       console.warn('Failed to load members:', e);
+      setUsers([]);
     } finally {
       setLoading(false);
     }
@@ -87,7 +109,7 @@ export default function MembersDirectory({
 
   useEffect(() => {
     loadMembers();
-  }, []);
+  }, [activeWorkspace?.id, currentUser?.id, demoMode]);
 
   const handleCopyContact = (member) => {
     const contactInfo = `Name: ${member.name || member.username}\nEmail: ${member.email}\nPhone: ${member.phone || 'N/A'}\nDepartment: ${member.department || 'General'}`;

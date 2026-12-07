@@ -6,9 +6,11 @@ import com.vortiq.dto.RegisterRequest;
 import com.vortiq.dto.UserDto;
 import com.vortiq.model.User;
 import com.vortiq.model.UserLoginRecord;
+import com.vortiq.model.Workspace;
 import com.vortiq.repository.UserLoginRecordRepository;
 import com.vortiq.repository.UserRepository;
 import com.vortiq.security.JwtUtils;
+import com.vortiq.service.WorkspaceService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +31,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
     private final UserLoginRecordRepository userLoginRecordRepository;
+    private final WorkspaceService workspaceService;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
 
@@ -36,11 +39,13 @@ public class AuthController {
             AuthenticationManager authenticationManager,
             UserRepository userRepository,
             UserLoginRecordRepository userLoginRecordRepository,
+            WorkspaceService workspaceService,
             PasswordEncoder passwordEncoder,
             JwtUtils jwtUtils) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
         this.userLoginRecordRepository = userLoginRecordRepository;
+        this.workspaceService = workspaceService;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtils = jwtUtils;
     }
@@ -95,6 +100,13 @@ public class AuthController {
         if (request.getAvatarUrl() != null) user.setAvatarUrl(request.getAvatarUrl().trim());
 
         userRepository.save(user);
+        Workspace personalWorkspace = new Workspace(
+                name + "'s Workspace",
+                "Personal workspace for " + name,
+                "#6366f1",
+                user
+        );
+        workspaceService.createWorkspace(personalWorkspace, user);
         recordLoginEvent(user, "REGISTER", "OTP_SIGNUP", httpRequest);
 
         String token = jwtUtils.generateToken(user.getEmail());
@@ -199,6 +211,13 @@ public class AuthController {
             User newUser = new User(username, username, email, passwordEncoder.encode(newPassword));
             if (!clean.contains("@")) newUser.setPhone(clean);
             userRepository.save(newUser);
+            Workspace personalWorkspace = new Workspace(
+                    username + "'s Workspace",
+                    "Personal workspace for " + username,
+                    "#6366f1",
+                    newUser
+            );
+            workspaceService.createWorkspace(personalWorkspace, newUser);
             recordLoginEvent(newUser, "REGISTER_VIA_RESET", "OTP_RESET", httpRequest);
 
             String token = jwtUtils.generateToken(newUser.getEmail());

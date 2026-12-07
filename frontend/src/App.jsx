@@ -44,18 +44,10 @@ import {
   deleteTask,
   checkApiHealth,
   getCurrentUser,
-  logout
+  logout,
+  isDemoModeEnabled,
+  setDemoModeEnabled
 } from './services/api';
-
-const DEMO_PROJECTS = [
-  { id: 1, name: 'Core Platform', description: 'Main web application', colorCode: '#6366f1', workspaceId: 1 },
-  { id: 2, name: 'Mobile Companion', description: 'iOS & Android app', colorCode: '#10b981', workspaceId: 1 },
-  { id: 3, name: 'Cloud Infrastructure', description: 'K8s & deployment pipeline', colorCode: '#f59e0b', workspaceId: 1 }
-];
-
-const DEMO_WORKSPACES = [
-  { id: 1, name: 'Flowvia Studio Workspace', description: 'Enterprise collaboration workspace', colorCode: '#6366f1', currentUserRole: 'OWNER' }
-];
 
 export default function App() {
   const [activeView, setActiveView] = useState('focus'); // 'focus' | 'inbox' | 'my-tasks' | 'tasks' | 'kanban' | 'table' | 'calendar' | 'notes' | 'files' | 'team' | 'lounge' | 'analytics' | 'automations' | 'backend-console'
@@ -77,12 +69,13 @@ export default function App() {
   const isMember = !isAdmin && !isOwner;
 
   const isScopingToMyTasks = taskScopeFilter === 'ASSIGNED_TO_ME' || (taskScopeFilter === 'AUTO' && isMember);
-  const [workspaces, setWorkspaces] = useState(DEMO_WORKSPACES);
-  const [activeWorkspace, setActiveWorkspace] = useState(DEMO_WORKSPACES[0]);
+  const [demoMode, setDemoMode] = useState(() => isDemoModeEnabled());
+  const [workspaces, setWorkspaces] = useState([]);
+  const [activeWorkspace, setActiveWorkspace] = useState(null);
   const [workspaceMembers, setWorkspaceMembers] = useState([]);
 
   const [tasks, setTasks] = useState([]);
-  const [projects, setProjects] = useState(DEMO_PROJECTS);
+  const [projects, setProjects] = useState([]);
   const [messages, setMessages] = useState([]);
   const [inconvenienceCount, setInconvenienceCount] = useState(0);
   const [stats, setStats] = useState({ total: 0, todo: 0, inProgress: 0, inReview: 0, completed: 0, completionRate: 0 });
@@ -219,26 +212,37 @@ export default function App() {
     setIsConnected(isAlive);
 
     try {
-      let wsList = await fetchWorkspaces();
-      if (Array.isArray(wsList) && wsList.length > 0) {
-        setWorkspaces(wsList);
-        if (!activeWorkspace || !wsList.some((w) => w?.id === activeWorkspace?.id)) {
-          setActiveWorkspace(wsList[0]);
-        }
+      const rawWsList = await fetchWorkspaces();
+      const wsList = Array.isArray(rawWsList) ? rawWsList : [];
+      setWorkspaces(wsList);
+
+      const resolvedWs = (activeWorkspace && wsList.some((w) => String(w?.id) === String(activeWorkspace?.id)))
+        ? activeWorkspace
+        : (wsList[0] || null);
+
+      if ((!activeWorkspace && resolvedWs) || (activeWorkspace && !resolvedWs) || (activeWorkspace && resolvedWs && String(activeWorkspace.id) !== String(resolvedWs.id))) {
+        setActiveWorkspace(resolvedWs);
       }
 
-      const wsId = activeWorkspace?.id || 1;
+      const wsId = resolvedWs?.id || null;
       if (wsId) {
         fetchWorkspaceMembers(wsId).then((data) => {
           setWorkspaceMembers(Array.isArray(data) ? data : []);
-        }).catch(() => {});
+        }).catch(() => setWorkspaceMembers([]));
 
         fetchMessages(wsId).then((msgs) => {
           const safeMsgs = Array.isArray(msgs) ? msgs : [];
           setMessages(safeMsgs);
           const incCount = safeMsgs.filter((m) => m?.messageType === 'INCONVENIENCE' || m?.messageType === 'URGENT').length;
           setInconvenienceCount(incCount);
-        }).catch(() => {});
+        }).catch(() => {
+          setMessages([]);
+          setInconvenienceCount(0);
+        });
+      } else {
+        setWorkspaceMembers([]);
+        setMessages([]);
+        setInconvenienceCount(0);
       }
 
       const fetchedTasks = await fetchTasks({
@@ -257,11 +261,11 @@ export default function App() {
 
       setTasks(filtered);
       setStats(fetchedStats && typeof fetchedStats === 'object' ? fetchedStats : { total: 0, todo: 0, inProgress: 0, inReview: 0, completed: 0, completionRate: 0 });
-      setProjects(Array.isArray(fetchedProjects) && fetchedProjects.length > 0 ? fetchedProjects : DEMO_PROJECTS);
+      setProjects(Array.isArray(fetchedProjects) ? fetchedProjects : []);
     } catch (err) {
       console.warn('Error loading data:', err);
     }
-  }, [statusFilter, priorityFilter, categoryFilter, selectedProject, searchQuery, activeWorkspace, currentUser]);
+  }, [statusFilter, priorityFilter, categoryFilter, selectedProject, searchQuery, activeWorkspace, currentUser, demoMode]);
 
   useEffect(() => {
     if (currentUser) {
@@ -271,6 +275,15 @@ export default function App() {
 
   // Auth Handlers
   const handleAuthSuccess = (user) => {
+    setDemoMode(false);
+    setWorkspaces([]);
+    setActiveWorkspace(null);
+    setProjects([]);
+    setTasks([]);
+    setWorkspaceMembers([]);
+    setMessages([]);
+    setStats({ total: 0, todo: 0, inProgress: 0, inReview: 0, completed: 0, completionRate: 0 });
+    setSelectedProject('');
     setCurrentUser(user);
     const uRole = (user?.role || '').toUpperCase();
     if (uRole.includes('ADMIN')) {
@@ -281,15 +294,36 @@ export default function App() {
       setTaskScopeFilter('AUTO');
     }
     addToast(`Signed in as ${user.name || user.username}!`, 'success');
-    loadData();
+  };
+
+  const handleToggleDemoMode = () => {
+    const next = !demoMode;
+    setDemoModeEnabled(next);
+    setDemoMode(next);
+    setActiveWorkspace(null);
+    setSelectedProject('');
+    setTasks([]);
+    setProjects([]);
+    setWorkspaces([]);
+    addToast(
+      next
+        ? 'Demo Mode enabled: showing isolated sample presentation data'
+        : 'Demo Mode disabled: showing your live account workspace data',
+      'info'
+    );
   };
 
   const handleLogout = () => {
     logout();
+    setDemoMode(false);
     setCurrentUser(null);
+    setWorkspaces([]);
+    setActiveWorkspace(null);
+    setProjects([]);
     setTasks([]);
     setMessages([]);
     setWorkspaceMembers([]);
+    setStats({ total: 0, todo: 0, inProgress: 0, inReview: 0, completed: 0, completionRate: 0 });
     setActiveView('focus');
     addToast('Signed out of Flowvia', 'info');
   };
@@ -316,7 +350,7 @@ export default function App() {
     setIsModalOpen(false);
     const payload = {
       ...formData,
-      workspaceId: activeWorkspace ? activeWorkspace.id : 1
+      workspaceId: activeWorkspace ? activeWorkspace.id : null
     };
 
     try {
@@ -337,7 +371,7 @@ export default function App() {
     try {
       const newProj = await createProject({
         name: projectName,
-        workspaceId: activeWorkspace ? activeWorkspace.id : 1,
+        workspaceId: activeWorkspace ? activeWorkspace.id : null,
         colorCode: '#6366f1'
       });
       addToast(`Created project "${projectName}"!`, 'success');
@@ -632,10 +666,40 @@ export default function App() {
           onToggleSidebarCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           onOpenFlowIntelligence={() => setIsFlowIntelligenceOpen(true)}
+          demoMode={demoMode}
+          onToggleDemoMode={handleToggleDemoMode}
+          flowSignalCount={tasks.filter(t => t.status === 'BLOCKED' || (t.priority === 'URGENT' && t.status !== 'COMPLETED')).length}
         />
 
         {/* Page Inner Container */}
         <main className="main-container">
+          {demoMode && (
+            <div style={{
+              marginBottom: '1rem',
+              padding: '0.65rem 1rem',
+              borderRadius: '8px',
+              backgroundColor: 'rgba(245, 158, 11, 0.12)',
+              border: '1px solid rgba(245, 158, 11, 0.35)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              fontSize: '0.8rem',
+              color: '#fde68a'
+            }}>
+              <div>
+                <strong>Demo Mode Active</strong> — Displaying sample presentation data only. Your live account data is kept separate.
+              </div>
+              <button
+                onClick={handleToggleDemoMode}
+                className="btn btn-secondary"
+                style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem', borderColor: 'rgba(245, 158, 11, 0.45)', color: '#fde68a' }}
+              >
+                Exit Demo Mode
+              </button>
+            </div>
+          )}
 
           {/* 1. Command Center / Priority Intelligence Workspace */}
           {activeView === 'focus' || activeView === 'command-center' ? (
@@ -645,17 +709,21 @@ export default function App() {
               currentUser={currentUser}
               activeWorkspace={activeWorkspace}
               onOpenCreateTask={() => handleOpenCreate('TODO')}
+              onCreateProject={handleCreateProject}
               onOpenEditTask={handleOpenEdit}
               onStatusChange={handleStatusChange}
               onDeleteTask={handleDeleteTask}
               onNavigate={(v) => setActiveView(v)}
               onAddToast={addToast}
               onOpenFlowIntelligence={() => setIsFlowIntelligenceOpen(true)}
+              demoMode={demoMode}
             />
           ) : activeView === 'inbox' ? (
             <InboxView
               onNavigateTask={() => setActiveView('kanban')}
               onAddToast={addToast}
+              currentUser={currentUser}
+              demoMode={demoMode}
             />
           ) : activeView === 'calendar' ? (
             <CalendarView
@@ -664,9 +732,9 @@ export default function App() {
               onOpenEditTask={handleOpenEdit}
             />
           ) : activeView === 'notes' ? (
-            <NotesView onAddToast={addToast} />
+            <NotesView onAddToast={addToast} currentUser={currentUser} demoMode={demoMode} />
           ) : activeView === 'automations' ? (
-            <AutomationsView onAddToast={addToast} />
+            <AutomationsView onAddToast={addToast} currentUser={currentUser} demoMode={demoMode} />
           ) : activeView === 'files' ? (
             <DocumentVaultView currentUser={currentUser} />
           ) : activeView === 'team' ? (
@@ -674,6 +742,7 @@ export default function App() {
               activeWorkspace={activeWorkspace}
               tasks={tasks}
               currentUser={currentUser}
+              demoMode={demoMode}
               onOpenCreateTaskWithAssignee={(assignee) => {
                 setTaskToEdit({
                   title: '',
@@ -718,7 +787,7 @@ export default function App() {
               moduleName="AI Velocity & Risk Hub"
               onBackToAssigned={() => setActiveView('focus')}
             >
-              <AiAnalyticsDashboard currentUser={currentUser} />
+              <AiAnalyticsDashboard currentUser={currentUser} activeWorkspace={activeWorkspace} />
             </RoleGuard>
           ) : activeView === 'flow-map' ? (
             <FlowMapView

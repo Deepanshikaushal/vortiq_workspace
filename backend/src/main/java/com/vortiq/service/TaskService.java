@@ -47,6 +47,28 @@ public class TaskService {
         return taskRepository.filterTasks(workspaceId, status, priority, assignedToId, search != null ? search.trim() : null);
     }
 
+    public List<Task> getAuthorizedTasks(User user, Long workspaceId, TaskStatus status, TaskPriority priority, Long assignedToId, String search) {
+        if (user == null) {
+            return List.of();
+        }
+        List<Long> allowedWsIds = workspaceRepository.findAllUserWorkspaces(user.getId()).stream()
+                .map(Workspace::getId)
+                .toList();
+        boolean isAdmin = user.getRole() != null && user.getRole().toUpperCase().contains("ADMIN");
+        String trimmedSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+
+        if (workspaceId != null) {
+            if (!isAdmin && !allowedWsIds.contains(workspaceId)) {
+                return List.of();
+            }
+            return taskRepository.filterTasks(workspaceId, status, priority, assignedToId, trimmedSearch);
+        }
+        if (allowedWsIds.isEmpty()) {
+            return isAdmin ? getAllTasks(null, status, priority, assignedToId, trimmedSearch) : List.of();
+        }
+        return taskRepository.filterTasksByWorkspaceIds(allowedWsIds, status, priority, assignedToId, trimmedSearch);
+    }
+
     public Optional<Task> getTaskById(Long id) {
         return taskRepository.findById(id);
     }
@@ -61,6 +83,11 @@ public class TaskService {
         }
         if (task.getWorkspaceId() != null) {
             workspaceRepository.findById(task.getWorkspaceId()).ifPresent(task::setWorkspace);
+        } else if (creator != null) {
+            List<Workspace> userWorkspaces = workspaceRepository.findAllUserWorkspaces(creator.getId());
+            if (!userWorkspaces.isEmpty()) {
+                task.setWorkspace(userWorkspaces.get(0));
+            }
         }
         if (task.getAssignedToId() != null) {
             userRepository.findById(task.getAssignedToId()).ifPresent(task::setAssignedTo);
@@ -143,21 +170,49 @@ public class TaskService {
         taskRepository.deleteById(id);
     }
 
+    public Map<String, Object> getAuthorizedTaskStats(User user, Long workspaceId) {
+        if (user == null) {
+            return buildStatsMap(0, 0, 0, 0, 0);
+        }
+        List<Long> allowedWsIds = workspaceRepository.findAllUserWorkspaces(user.getId()).stream()
+                .map(Workspace::getId)
+                .toList();
+        boolean isAdmin = user.getRole() != null && user.getRole().toUpperCase().contains("ADMIN");
+
+        if (workspaceId != null) {
+            if (!isAdmin && !allowedWsIds.contains(workspaceId)) {
+                return buildStatsMap(0, 0, 0, 0, 0);
+            }
+            return getTaskStats(workspaceId);
+        }
+        if (allowedWsIds.isEmpty()) {
+            return isAdmin ? getTaskStats(null) : buildStatsMap(0, 0, 0, 0, 0);
+        }
+        long total = taskRepository.countByWorkspaceIdIn(allowedWsIds);
+        long todo = taskRepository.countByWorkspaceIdInAndStatus(allowedWsIds, TaskStatus.TODO);
+        long inProgress = taskRepository.countByWorkspaceIdInAndStatus(allowedWsIds, TaskStatus.IN_PROGRESS);
+        long inReview = taskRepository.countByWorkspaceIdInAndStatus(allowedWsIds, TaskStatus.IN_REVIEW);
+        long completed = taskRepository.countByWorkspaceIdInAndStatus(allowedWsIds, TaskStatus.COMPLETED);
+        return buildStatsMap(total, todo, inProgress, inReview, completed);
+    }
+
     public Map<String, Object> getTaskStats(Long workspaceId) {
-        Map<String, Object> stats = new HashMap<>();
         long total = workspaceId != null ? taskRepository.countByWorkspaceId(workspaceId) : taskRepository.count();
         long todo = workspaceId != null ? taskRepository.countByWorkspaceIdAndStatus(workspaceId, TaskStatus.TODO) : taskRepository.countByStatus(TaskStatus.TODO);
         long inProgress = workspaceId != null ? taskRepository.countByWorkspaceIdAndStatus(workspaceId, TaskStatus.IN_PROGRESS) : taskRepository.countByStatus(TaskStatus.IN_PROGRESS);
         long inReview = workspaceId != null ? taskRepository.countByWorkspaceIdAndStatus(workspaceId, TaskStatus.IN_REVIEW) : taskRepository.countByStatus(TaskStatus.IN_REVIEW);
         long completed = workspaceId != null ? taskRepository.countByWorkspaceIdAndStatus(workspaceId, TaskStatus.COMPLETED) : taskRepository.countByStatus(TaskStatus.COMPLETED);
+        return buildStatsMap(total, todo, inProgress, inReview, completed);
+    }
 
+    private Map<String, Object> buildStatsMap(long total, long todo, long inProgress, long inReview, long completed) {
+        Map<String, Object> stats = new HashMap<>();
         stats.put("total", total);
         stats.put("todo", todo);
         stats.put("inProgress", inProgress);
         stats.put("inReview", inReview);
         stats.put("completed", completed);
         stats.put("completionRate", total > 0 ? Math.round((double) completed / total * 100) : 0);
-
         return stats;
     }
 }

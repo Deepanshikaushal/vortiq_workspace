@@ -41,14 +41,17 @@ export default function Navbar({
   onOpenChatModal,
   onOpenAiModal,
   onOpenNotifications,
-  unreadNotifsCount = 2,
+  unreadNotifsCount = 0,
   onLogout,
   onToggleMobileMenu,
   onOpenShortcutsModal,
   isSidebarCollapsed,
   onToggleSidebarCollapse,
   onOpenCommandPalette,
-  onOpenFlowIntelligence
+  onOpenFlowIntelligence,
+  demoMode = false,
+  onToggleDemoMode,
+  flowSignalCount = 0
 }) {
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -228,7 +231,7 @@ export default function Navbar({
             borderRadius: '2px',
             marginLeft: '2px'
           }}>
-            5
+            {flowSignalCount}
           </span>
         </button>
 
@@ -528,6 +531,37 @@ export default function Navbar({
                 <Keyboard size={13} />
                 <span>Keyboard Shortcuts (?)</span>
               </button>
+
+              {onToggleDemoMode && (
+                <button
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    onToggleDemoMode();
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.5rem',
+                    padding: '0.45rem 0.65rem',
+                    background: demoMode ? 'rgba(245, 158, 11, 0.12)' : 'none',
+                    border: 'none',
+                    color: demoMode ? '#fde68a' : '#cbd5e1',
+                    fontSize: '0.75rem',
+                    cursor: 'pointer',
+                    borderRadius: '4px',
+                    textAlign: 'left'
+                  }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Sparkles size={13} color={demoMode ? '#f59e0b' : '#818cf8'} />
+                    <span>Demo Mode</span>
+                  </span>
+                  <span style={{ fontSize: '0.65rem', fontWeight: 700, opacity: 0.9 }}>
+                    {demoMode ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+              )}
 
               <div style={{ borderTop: '1px solid #1c273c', marginTop: '2px', paddingTop: '2px' }}>
                 <button

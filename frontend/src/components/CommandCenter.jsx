@@ -44,15 +44,20 @@ export default function CommandCenter({
   currentUser,
   activeWorkspace,
   onOpenCreateTask,
+  onCreateProject,
   onOpenEditTask,
   onStatusChange,
   onDeleteTask,
   onNavigate,
   onAddToast,
-  onOpenFlowIntelligence
+  onOpenFlowIntelligence,
+  demoMode = false
 }) {
   // Audio state
   const [soundOn, setSoundOn] = useState(isSoundEnabled());
+  const [snoozedTaskIds, setSnoozedTaskIds] = useState([]);
+  const [isAddingProject, setIsAddingProject] = useState(false);
+  const [inlineProjectName, setInlineProjectName] = useState('');
 
   const handleToggleSound = () => {
     const next = !soundOn;
@@ -65,7 +70,6 @@ export default function CommandCenter({
   // Focus Now Timer Engine
   const [isFocusActive, setIsFocusActive] = useState(false);
   const [focusTimeLeft, setFocusTimeLeft] = useState(45 * 60); // 45 min focus block
-  const [focusSnoozed, setFocusSnoozed] = useState(false);
 
   // Attention Required filter
   const [attentionFilter, setAttentionFilter] = useState('ALL'); // 'ALL' | 'OVERDUE' | 'BLOCKED' | 'COMMENTS'
@@ -80,7 +84,7 @@ export default function CommandCenter({
     } else if (focusTimeLeft === 0 && isFocusActive) {
       setIsFocusActive(false);
       playFocusBellSound();
-      onAddToast?.('🎯 Focus block completed! Peak efficiency achieved.', 'success');
+      onAddToast?.('Focus block completed! Peak efficiency achieved.', 'success');
     }
     return () => clearInterval(timer);
   }, [isFocusActive, focusTimeLeft, onAddToast]);
@@ -89,17 +93,25 @@ export default function CommandCenter({
     playClickSound();
     setIsFocusActive(!isFocusActive);
     onAddToast?.(
-      isFocusActive ? 'Focus session paused' : '⚡ Deep focus session active (45m target)',
+      isFocusActive ? 'Focus session paused' : 'Deep focus session active (45m target)',
       isFocusActive ? 'info' : 'success'
     );
   };
 
   const handleSnoozeFocus = () => {
+    if (!focusNowTask?.id) return;
     playClickSound();
-    setFocusSnoozed(true);
+    setSnoozedTaskIds((prev) => [...prev, String(focusNowTask.id)]);
     setIsFocusActive(false);
-    onAddToast?.('Focus task snoozed for 1 hour. Next priority promoted.', 'info');
-    setTimeout(() => setFocusSnoozed(false), 5000);
+    onAddToast?.('Task snoozed. Selecting next priority item if available.', 'info');
+  };
+
+  const handleInlineProjectSubmit = async (e) => {
+    e.preventDefault();
+    if (!inlineProjectName.trim() || !onCreateProject) return;
+    await onCreateProject(inlineProjectName.trim());
+    setInlineProjectName('');
+    setIsAddingProject(false);
   };
 
   const formatTimer = (totalSeconds) => {
@@ -121,117 +133,77 @@ export default function CommandCenter({
     ? 'Admin'
     : rawFirst;
 
-  // 1. FOCUS NOW Task Intelligence
-  // Finds the most critical urgent or in-progress task
+  // 1. FOCUS NOW Task Intelligence (exclusively derived from real workspace tasks)
   const focusNowTask = useMemo(() => {
-    if (focusSnoozed) {
-      return {
-        id: 'rec-2',
-        title: 'Review PR #104: JWT Token Refresh Handshake',
-        project: 'Flowvia Core Platform',
-        projectColor: '#6366f1',
-        deadline: 'Today, 8:00 PM',
-        estimatedTime: '30 min',
-        priority: 'HIGH',
-        whyItMatters: 'Security audit requirement before staging environment cutover.'
-      };
-    }
+    const priorityRank = { URGENT: 1, HIGH: 2, MEDIUM: 3, LOW: 4 };
+    const openTasks = (Array.isArray(tasks) ? tasks : [])
+      .filter((t) => t.status !== 'COMPLETED')
+      .filter((t) => !snoozedTaskIds.includes(String(t.id)))
+      .sort((a, b) => (priorityRank[a.priority] || 5) - (priorityRank[b.priority] || 5));
 
-    const urgentTask = tasks.find(
-      (t) => (t.priority === 'URGENT' || t.priority === 'HIGH') && t.status !== 'COMPLETED'
-    );
+    const chosen = openTasks[0] || (Array.isArray(tasks) ? tasks.find((t) => t.status !== 'COMPLETED') : null);
+    if (!chosen) return null;
 
-    if (urgentTask) {
-      return {
-        id: urgentTask.id,
-        rawTask: urgentTask,
-        title: urgentTask.title,
-        project: projects.find((p) => String(p.id) === String(urgentTask.projectId))?.name || 'Flowvia Core',
-        projectColor: projects.find((p) => String(p.id) === String(urgentTask.projectId))?.colorCode || '#6366f1',
-        deadline: urgentTask.dueDate ? `Due ${urgentTask.dueDate}, 6:00 PM` : 'Today, 6:00 PM',
-        estimatedTime: '45 min',
-        priority: urgentTask.priority,
-        whyItMatters: 'Blocks 2 downstream team members (Alex & Sarah) and is the final blocker for Sprint 18 release candidate deployment.'
-      };
-    }
-
+    const proj = projects.find((p) => String(p.id) === String(chosen.projectId));
     return {
-      id: 'rec-1',
-      title: 'Finish authentication flow & PKCE token handshake',
-      project: 'Flowvia Core Platform',
-      projectColor: '#6366f1',
-      deadline: 'Today, 6:00 PM',
-      estimatedTime: '45 min',
-      priority: 'URGENT',
-      whyItMatters: 'Unblocks frontend client OAuth2 verification and fixes staging session dropouts.'
+      id: chosen.id,
+      rawTask: chosen,
+      title: chosen.title,
+      project: proj?.name || activeWorkspace?.name || 'Personal Workspace',
+      projectColor: proj?.colorCode || '#6366f1',
+      deadline: chosen.dueDate ? `Due ${chosen.dueDate}` : 'No deadline set',
+      estimatedTime: chosen.estimatedTime || '45m',
+      priority: chosen.priority || 'MEDIUM',
+      whyItMatters: chosen.description && chosen.description.trim()
+        ? chosen.description.trim()
+        : `Status: ${(chosen.status || 'TODO').replace('_', ' ')}${chosen.category ? ` · Category: ${chosen.category}` : ''}`
     };
-  }, [tasks, projects, focusSnoozed]);
+  }, [tasks, projects, activeWorkspace, snoozedTaskIds]);
 
-  // 2. UP NEXT: Timeline of Upcoming Work
+  // 2. UP NEXT: Timeline of Upcoming Open Work from Real Tasks
   const upNextTimeline = useMemo(() => {
-    return [
-      {
-        id: 'time-1',
-        timeRange: '14:00 - 14:45',
-        status: isFocusActive ? 'ACTIVE_NOW' : 'SCHEDULED',
-        title: focusNowTask.title,
-        project: focusNowTask.project,
-        tag: 'Deep Focus Block',
-        category: 'Engineering',
-        type: 'TASK'
-      },
-      {
-        id: 'time-2',
-        timeRange: '15:00 - 15:30',
-        status: 'UPCOMING',
-        title: 'Sprint 18 Architecture Sync & Scope Review',
-        project: 'Core Platform',
-        tag: 'Team Sync',
-        participants: ['Sarah Chen', 'Marcus Vance'],
-        type: 'MEETING'
-      },
-      {
-        id: 'time-3',
-        timeRange: '15:45 - 16:30',
-        status: 'UPCOMING',
-        title: 'Optimize composite index on tasks table for sub-10ms query latency',
-        project: 'Cloud Infrastructure',
-        tag: 'Database',
-        category: 'Performance',
-        type: 'TASK'
-      },
-      {
-        id: 'time-4',
-        timeRange: '16:45 - 17:30',
-        status: 'UPCOMING',
-        title: 'Verify mobile navigation breakpoints on iOS and Android viewports',
-        project: 'Mobile Companion',
-        tag: 'Frontend QA',
-        category: 'Design System',
-        type: 'TASK'
-      }
-    ];
-  }, [focusNowTask, isFocusActive]);
+    const priorityRank = { URGENT: 1, HIGH: 2, MEDIUM: 3, LOW: 4 };
+    const openTasks = (Array.isArray(tasks) ? tasks : [])
+      .filter((t) => t.status !== 'COMPLETED')
+      .sort((a, b) => (priorityRank[a.priority] || 5) - (priorityRank[b.priority] || 5))
+      .slice(0, 4);
 
-  // 3. PROJECT PULSE: Visual Health Indicators
+    return openTasks.map((t, idx) => {
+      const proj = projects.find((p) => String(p.id) === String(t.projectId));
+      const isFirstActive = idx === 0 && isFocusActive;
+      return {
+        id: t.id,
+        rawTask: t,
+        timeRange: t.dueDate || 'Scheduled',
+        status: isFirstActive ? 'ACTIVE_NOW' : t.status === 'IN_PROGRESS' ? 'IN_PROGRESS' : 'UPCOMING',
+        title: t.title,
+        project: proj?.name || activeWorkspace?.name || 'Workspace',
+        tag: t.priority || t.category || 'TASK',
+        assignee: t.assignee || null
+      };
+    });
+  }, [tasks, projects, activeWorkspace, isFocusActive]);
+
+  // 3. PROJECT PULSE: Visual Health Indicators from Real Projects & Real Tasks
   const projectPulseList = useMemo(() => {
-    const list = projects.length > 0 ? projects : [
-      { id: 1, name: 'Flowvia Core Platform', colorCode: '#6366f1' },
-      { id: 2, name: 'Mobile Companion', colorCode: '#10b981' },
-      { id: 3, name: 'Cloud Infrastructure', colorCode: '#f59e0b' }
-    ];
-
-    return list.map((p, idx) => {
+    return (Array.isArray(projects) ? projects : []).map((p) => {
       const pTasks = tasks.filter((t) => String(t.projectId) === String(p.id));
-      const hasRealTasks = pTasks.length > 0;
-      const completedCount = hasRealTasks
-        ? pTasks.filter((t) => t.status === 'COMPLETED').length
-        : (idx === 0 ? 18 : idx === 1 ? 11 : 9);
-      const total = hasRealTasks ? pTasks.length : (idx === 0 ? 24 : idx === 1 ? 16 : 12);
+      const completedCount = pTasks.filter((t) => t.status === 'COMPLETED').length;
+      const total = pTasks.length;
       const progressPercent = total > 0 ? Math.min(100, Math.round((completedCount / total) * 100)) : 0;
+      const blockedCount = pTasks.filter((t) => t.status === 'BLOCKED').length;
+      const healthStatus = total === 0
+        ? 'NO_TASKS'
+        : blockedCount > 0
+          ? 'AT_RISK'
+          : progressPercent >= 70
+            ? 'HEALTHY'
+            : 'ON_TRACK';
 
-      const blockedCount = idx === 0 ? 1 : 0;
-      const healthStatus = blockedCount > 0 ? 'AT_RISK' : progressPercent >= 70 ? 'HEALTHY' : 'ON_TRACK';
+      const upcomingDates = pTasks
+        .filter((t) => t.status !== 'COMPLETED' && t.dueDate)
+        .map((t) => t.dueDate)
+        .sort();
 
       return {
         id: p.id,
@@ -241,82 +213,122 @@ export default function CommandCenter({
         completedCount,
         totalCount: total,
         blockedTasks: blockedCount,
-        deadlineStatus: idx === 0 ? 'Milestone in 2d' : idx === 1 ? 'Milestone in 5d' : 'On Schedule',
-        recentActivity: idx === 0 ? 'Alex committed 8m ago' : idx === 1 ? 'Sarah updated 24m ago' : 'CI passed 1h ago',
+        deadlineStatus: upcomingDates.length > 0 ? `Next due ${upcomingDates[0]}` : (total === 0 ? 'No tasks yet' : 'No due date'),
+        recentActivity: p.description ? p.description : `${total} task${total === 1 ? '' : 's'} tracked`,
         healthStatus
       };
     });
   }, [projects, tasks]);
 
-  // 4. ATTENTION REQUIRED: Critical Exceptions Engine
+  // 4. ATTENTION REQUIRED: Real Blocked, Overdue & Urgent Exceptions Only
   const attentionItems = useMemo(() => {
-    return [
-      {
-        id: 'att-1',
-        type: 'BLOCKED',
-        severity: 'HIGH',
-        title: 'Database connection pool starvation during spike load',
-        project: 'Cloud Infrastructure',
-        reason: 'Blocked by PostgreSQL max_connections configuration approval',
-        timeDelta: 'Blocked for 4h',
-        actionLabel: 'View Blocker'
-      },
-      {
-        id: 'att-2',
-        type: 'OVERDUE',
-        severity: 'CRITICAL',
-        title: 'Revoke deprecated v1 session tokens in staging',
-        project: 'Flowvia Core Platform',
-        reason: 'Past due deadline (Yesterday at 5:00 PM)',
-        timeDelta: 'Overdue by 1d',
-        actionLabel: 'Mark Done'
-      },
-      {
-        id: 'att-3',
-        type: 'COMMENTS',
-        severity: 'MEDIUM',
-        title: 'Sarah Chen commented on API Rate Limiter implementation',
-        project: 'Flowvia Core Platform',
-        reason: '"Should we throttle per workspace token or per IP address?"',
-        timeDelta: '18m ago',
-        actionLabel: 'Reply'
-      },
-      {
-        id: 'att-4',
-        type: 'DEADLINE',
-        severity: 'HIGH',
-        title: 'Complete security audit response matrix for Q4 compliance',
-        project: 'Flowvia Core Platform',
-        reason: 'Due in 3 hours (Today at 10:30 PM)',
-        timeDelta: 'Due in 3h',
-        actionLabel: 'Open Task'
+    const todayIso = new Date().toISOString().split('T')[0];
+    const alerts = [];
+
+    (Array.isArray(tasks) ? tasks : []).forEach((t) => {
+      if (t.status === 'COMPLETED') return;
+      const proj = projects.find((p) => String(p.id) === String(t.projectId));
+      const projName = proj?.name || activeWorkspace?.name || 'Workspace';
+
+      if (t.status === 'BLOCKED') {
+        alerts.push({
+          id: `blocked-${t.id}`,
+          rawTask: t,
+          type: 'BLOCKED',
+          severity: 'HIGH',
+          title: t.title,
+          project: projName,
+          reason: t.description || 'Marked as BLOCKED in task workflow',
+          timeDelta: t.dueDate ? `Due ${t.dueDate}` : 'Needs unblocking',
+          actionLabel: 'Open Task'
+        });
+      } else if (t.dueDate && t.dueDate < todayIso) {
+        alerts.push({
+          id: `overdue-${t.id}`,
+          rawTask: t,
+          type: 'OVERDUE',
+          severity: 'CRITICAL',
+          title: t.title,
+          project: projName,
+          reason: `Due date (${t.dueDate}) has passed`,
+          timeDelta: 'Overdue',
+          actionLabel: 'Open Task'
+        });
+      } else if (t.priority === 'URGENT') {
+        alerts.push({
+          id: `urgent-${t.id}`,
+          rawTask: t,
+          type: 'URGENT',
+          severity: 'HIGH',
+          title: t.title,
+          project: projName,
+          reason: t.description || 'Marked URGENT priority',
+          timeDelta: t.dueDate ? `Due ${t.dueDate}` : 'High priority',
+          actionLabel: 'Open Task'
+        });
       }
-    ];
-  }, []);
+    });
+
+    return alerts;
+  }, [tasks, projects, activeWorkspace]);
 
   const filteredAttention = useMemo(() => {
     if (attentionFilter === 'ALL') return attentionItems;
     return attentionItems.filter((i) => i.type === attentionFilter);
   }, [attentionItems, attentionFilter]);
 
-  // 5. FLOW SCORE: Tasteful Productivity Telemetry
-  // 88/100 Composite score calculated from Focus, Completion, Low Context Switching
-  const flowScoreData = {
-    score: 88,
-    statusText: 'Optimal Flow State',
-    subText: 'High focus continuity with minimal context friction',
-    metrics: [
-      { label: 'Completed Work', value: '7 of 9 goals', percent: 78, tone: '#10b981' },
-      { label: 'Deep Focus Time', value: '3h 40m / 4h target', percent: 92, tone: '#6366f1' },
-      { label: 'Context Switching', value: '2 interruptions (Low)', percent: 85, tone: '#38bdf8' },
-      { label: 'Overdue Work', value: '1 flagged item (Isolated)', percent: 90, tone: '#f59e0b' }
-    ]
-  };
+  // 5. FLOW SCORE: Real Productivity Telemetry Computed From Actual Tasks
+  const flowScoreData = useMemo(() => {
+    const total = tasks.length;
+    if (total === 0) {
+      return {
+        score: 0,
+        statusText: 'Clean Slate',
+        subText: 'Create your first tasks and projects to generate live telemetry',
+        metrics: [
+          { label: 'Completed Work', value: '0 of 0 tasks', percent: 0, tone: '#10b981' },
+          { label: 'Active In Progress', value: '0 tasks', percent: 0, tone: '#6366f1' },
+          { label: 'Clear Runway (Unblocked)', value: '100% clear', percent: 0, tone: '#38bdf8' },
+          { label: 'Overdue Tasks', value: '0 overdue', percent: 0, tone: '#f59e0b' }
+        ]
+      };
+    }
+
+    const completed = tasks.filter((t) => t.status === 'COMPLETED').length;
+    const inProgress = tasks.filter((t) => t.status === 'IN_PROGRESS' || t.status === 'IN_REVIEW').length;
+    const blocked = tasks.filter((t) => t.status === 'BLOCKED').length;
+    const todayIso = new Date().toISOString().split('T')[0];
+    const overdue = tasks.filter((t) => t.status !== 'COMPLETED' && t.dueDate && t.dueDate < todayIso).length;
+
+    const completionPct = Math.round((completed / total) * 100);
+    const activePct = Math.round(((completed + inProgress) / total) * 100);
+    const unblockedPct = Math.round(((total - blocked) / total) * 100);
+    const onTimePct = Math.round(((total - overdue) / total) * 100);
+    const score = Math.max(0, Math.min(100, Math.round((completionPct * 0.45) + (activePct * 0.2) + (unblockedPct * 0.2) + (onTimePct * 0.15))));
+
+    return {
+      score,
+      statusText: score >= 75 ? 'Optimal Flow State' : score >= 45 ? 'Steady Execution' : 'Building Momentum',
+      subText: `${completed} completed out of ${total} tracked task${total === 1 ? '' : 's'}`,
+      metrics: [
+        { label: 'Completed Work', value: `${completed} of ${total} tasks`, percent: completionPct, tone: '#10b981' },
+        { label: 'Active Sprint Engagement', value: `${inProgress} in progress`, percent: activePct, tone: '#6366f1' },
+        { label: 'Unblocked Execution', value: `${blocked} blocked`, percent: unblockedPct, tone: '#38bdf8' },
+        { label: 'Schedule Adherence', value: `${overdue} overdue`, percent: onTimePct, tone: '#f59e0b' }
+      ]
+    };
+  }, [tasks]);
 
   const handleResolveAttentionItem = (item) => {
-    playTaskCompleteSound();
-    onAddToast?.(`Addressed exception: "${item.title}"`, 'success');
+    playClickSound();
+    if (item.rawTask && onOpenEditTask) {
+      onOpenEditTask(item.rawTask);
+    } else {
+      onNavigate?.('tasks');
+    }
   };
+
+  const priorityTaskCount = tasks.filter((t) => t.status !== 'COMPLETED' && (t.priority === 'URGENT' || t.priority === 'HIGH')).length;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }}>
@@ -383,7 +395,9 @@ export default function CommandCenter({
               </span>
             </div>
             <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: '4px 0 0', lineHeight: 1.45 }}>
-              Here's what needs your attention. <span style={{ color: '#cbd5e1' }}>4 priority items · Peak efficiency window</span>
+              {tasks.length === 0
+                ? 'Your workspace is empty and ready. Create your first task or project to get started.'
+                : `${priorityTaskCount} high-priority item${priorityTaskCount === 1 ? '' : 's'} · ${tasks.length} total task${tasks.length === 1 ? '' : 's'} in ${activeWorkspace?.name || 'Workspace'}`}
             </p>
           </div>
         </div>
@@ -442,7 +456,7 @@ export default function CommandCenter({
               padding: '1px 5px',
               borderRadius: '2px'
             }}>
-              5
+              {attentionItems.length}
             </span>
           </button>
 
@@ -459,7 +473,7 @@ export default function CommandCenter({
           }}>
             <Activity size={13} color="#10b981" />
             <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#f1f5f9', fontFamily: 'var(--font-mono)' }}>
-              Flow 88%
+              Flow {flowScoreData.score}%
             </span>
           </div>
 
@@ -524,11 +538,11 @@ export default function CommandCenter({
               fontWeight: 700,
               padding: '2px 6px',
               borderRadius: '3px',
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              color: '#fca5a5',
-              border: '1px solid rgba(239, 68, 68, 0.25)'
+              backgroundColor: focusNowTask ? 'rgba(239, 68, 68, 0.12)' : 'rgba(100, 116, 139, 0.12)',
+              color: focusNowTask ? '#fca5a5' : '#94a3b8',
+              border: focusNowTask ? '1px solid rgba(239, 68, 68, 0.25)' : '1px solid rgba(100, 116, 139, 0.25)'
             }}>
-              {focusNowTask.priority}
+              {focusNowTask ? focusNowTask.priority : 'READY'}
             </span>
           </div>
 
@@ -553,143 +567,172 @@ export default function CommandCenter({
           )}
         </div>
 
-        {/* Task Details Main Block */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: '16px',
-          flexWrap: 'wrap'
-        }}>
-          <div style={{ flex: '1 1 260px', minWidth: 0, width: '100%' }}>
-            <h2 style={{
-              fontSize: '1.05rem',
-              fontWeight: 700,
-              color: '#f8fafc',
-              margin: '0 0 8px',
-              lineHeight: 1.35,
-              letterSpacing: '-0.01em'
-            }}>
-              {focusNowTask.title}
-            </h2>
+        {focusNowTask ? (
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: '16px',
+            flexWrap: 'wrap'
+          }}>
+            <div style={{ flex: '1 1 260px', minWidth: 0, width: '100%' }}>
+              <h2 style={{
+                fontSize: '1.05rem',
+                fontWeight: 700,
+                color: '#f8fafc',
+                margin: '0 0 8px',
+                lineHeight: 1.35,
+                letterSpacing: '-0.01em'
+              }}>
+                {focusNowTask.title}
+              </h2>
 
-            {/* Context Metadata Row */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px 14px', flexWrap: 'wrap', fontSize: '0.75rem', color: '#94a3b8' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ color: '#64748b' }}>Project:</span>
-                <span style={{ color: '#f1f5f9', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: focusNowTask.projectColor }} />
-                  {focusNowTask.project}
-                </span>
+              {/* Context Metadata Row */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px 14px', flexWrap: 'wrap', fontSize: '0.75rem', color: '#94a3b8' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <span style={{ color: '#64748b' }}>Project:</span>
+                  <span style={{ color: '#f1f5f9', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: focusNowTask.projectColor }} />
+                    {focusNowTask.project}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <Clock size={12} color="#f59e0b" />
+                  <span style={{ color: '#cbd5e1' }}>{focusNowTask.deadline}</span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ color: '#64748b' }}>Estimated:</span>
+                  <span style={{ color: '#818cf8', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{focusNowTask.estimatedTime}</span>
+                </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Clock size={12} color="#f59e0b" />
-                <span style={{ color: '#cbd5e1' }}>{focusNowTask.deadline}</span>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ color: '#64748b' }}>Estimated:</span>
-                <span style={{ color: '#818cf8', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{focusNowTask.estimatedTime}</span>
-              </div>
-            </div>
-
-            {/* Why It Matters Callout */}
-            <div style={{
-              marginTop: '10px',
-              padding: '8px 12px',
-              backgroundColor: '#090d16',
-              borderRadius: '4px',
-              border: '1px solid #1a2336',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '6px',
-              fontSize: '0.75rem',
-              color: '#cbd5e1',
-              lineHeight: 1.45
-            }}>
-              <Sparkles size={13} color="#818cf8" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <span style={{ color: '#818cf8', fontWeight: 700 }}>Why it matters: </span>
-                {focusNowTask.whyItMatters}
-              </div>
-            </div>
-          </div>
-
-          {/* Action Cockpit Buttons */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              onClick={toggleFocusSession}
-              style={{
+              {/* Details Callout */}
+              <div style={{
+                marginTop: '10px',
+                padding: '8px 12px',
+                backgroundColor: '#090d16',
+                borderRadius: '4px',
+                border: '1px solid #1a2336',
                 display: 'flex',
-                alignItems: 'center',
+                alignItems: 'flex-start',
                 gap: '6px',
-                backgroundColor: isFocusActive ? '#d97706' : '#6366f1',
-                color: '#ffffff',
-                border: `1px solid ${isFocusActive ? '#b45309' : '#4f46e5'}`,
-                borderRadius: '4px',
-                height: '32px',
-                padding: '0 14px',
-                fontSize: '0.8125rem',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              {isFocusActive ? <Pause size={13} /> : <Play size={13} />}
-              <span>{isFocusActive ? 'Pause Session' : 'Start Focus (45m)'}</span>
-            </button>
+                fontSize: '0.75rem',
+                color: '#cbd5e1',
+                lineHeight: 1.45
+              }}>
+                <Sparkles size={13} color="#818cf8" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div>
+                  <span style={{ color: '#818cf8', fontWeight: 700 }}>Task Summary: </span>
+                  {focusNowTask.whyItMatters}
+                </div>
+              </div>
+            </div>
 
-            <button
-              onClick={() => {
-                playClickSound();
-                if (focusNowTask.rawTask && onOpenEditTask) {
-                  onOpenEditTask(focusNowTask.rawTask);
-                } else {
-                  onOpenCreateTask?.();
-                }
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                backgroundColor: '#131b2e',
-                color: '#e2e8f0',
-                border: '1px solid #1a2336',
-                borderRadius: '4px',
-                height: '32px',
-                padding: '0 12px',
-                fontSize: '0.8125rem',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              <ExternalLink size={13} />
-              <span>Open Task</span>
-            </button>
+            {/* Action Cockpit Buttons */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                onClick={toggleFocusSession}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  backgroundColor: isFocusActive ? '#d97706' : '#6366f1',
+                  color: '#ffffff',
+                  border: `1px solid ${isFocusActive ? '#b45309' : '#4f46e5'}`,
+                  borderRadius: '4px',
+                  height: '32px',
+                  padding: '0 14px',
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                {isFocusActive ? <Pause size={13} /> : <Play size={13} />}
+                <span>{isFocusActive ? 'Pause Session' : 'Start Focus (45m)'}</span>
+              </button>
 
+              <button
+                onClick={() => {
+                  playClickSound();
+                  if (focusNowTask.rawTask && onOpenEditTask) {
+                    onOpenEditTask(focusNowTask.rawTask);
+                  } else {
+                    onOpenCreateTask?.();
+                  }
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  backgroundColor: '#131b2e',
+                  color: '#e2e8f0',
+                  border: '1px solid #1a2336',
+                  borderRadius: '4px',
+                  height: '32px',
+                  padding: '0 12px',
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                <ExternalLink size={13} />
+                <span>Open Task</span>
+              </button>
+
+              <button
+                onClick={handleSnoozeFocus}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  backgroundColor: 'transparent',
+                  color: '#94a3b8',
+                  border: '1px solid #1a2336',
+                  borderRadius: '4px',
+                  height: '32px',
+                  padding: '0 10px',
+                  fontSize: '0.8125rem',
+                  fontWeight: 500,
+                  cursor: 'pointer'
+                }}
+                title="Skip to next task"
+              >
+                <Clock size={13} />
+                <span>Next Task</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={{
+            padding: '1.25rem',
+            backgroundColor: '#090d16',
+            borderRadius: '6px',
+            border: '1px dashed #263552',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1rem'
+          }}>
+            <div>
+              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#f8fafc', marginBottom: '4px' }}>
+                No active tasks to focus on yet
+              </div>
+              <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+                Create your first task to track priorities, deadlines, and deep-focus sessions from real workspace records.
+              </div>
+            </div>
             <button
-              onClick={handleSnoozeFocus}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                backgroundColor: 'transparent',
-                color: '#94a3b8',
-                border: '1px solid #1a2336',
-                borderRadius: '4px',
-                height: '32px',
-                padding: '0 10px',
-                fontSize: '0.8125rem',
-                fontWeight: 500,
-                cursor: 'pointer'
-              }}
-              title="Postpone recommendation"
+              onClick={() => onOpenCreateTask?.()}
+              className="btn btn-primary"
+              style={{ padding: '0.5rem 1rem', fontSize: '0.8rem' }}
             >
-              <Clock size={13} />
-              <span>Snooze</span>
+              + Create First Task
             </button>
           </div>
-        </div>
+        )}
       </div>
 
       {/* =========================================================================
@@ -740,26 +783,33 @@ export default function CommandCenter({
                 whiteSpace: 'nowrap',
                 flexShrink: 0
               }}>
-                4 Blocks Scheduled
+                {upNextTimeline.length} Scheduled
               </span>
             </div>
 
             {/* Timeline Stream */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              {upNextTimeline.map((item) => {
+              {upNextTimeline.length === 0 ? (
+                <div style={{ padding: '1.25rem', textAlign: 'center', backgroundColor: '#090d16', borderRadius: '4px', border: '1px dashed #1f2b42', color: '#64748b', fontSize: '0.78rem' }}>
+                  No upcoming tasks scheduled. New tasks you create will appear here ordered by priority and due date.
+                </div>
+              ) : upNextTimeline.map((item) => {
                 const isActive = item.status === 'ACTIVE_NOW';
                 return (
                   <div
                     key={item.id}
                     className="up-next-row"
-                    onClick={() => { playClickSound(); onNavigate?.('calendar'); }}
+                    onClick={() => {
+                      playClickSound();
+                      if (item.rawTask && onOpenEditTask) onOpenEditTask(item.rawTask);
+                      else onNavigate?.('calendar');
+                    }}
                     style={{
                       backgroundColor: isActive ? '#131b2e' : '#0c101a',
                       border: isActive ? '1px solid rgba(99, 102, 241, 0.4)' : '1px solid #1a2336'
                     }}
                   >
                     <div className="up-next-left">
-                      {/* Time Block Stamp & Status dot */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                         <div
                           className="up-next-time"
@@ -786,8 +836,8 @@ export default function CommandCenter({
                         </div>
                         <div style={{ fontSize: '0.6875rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px 8px', flexWrap: 'wrap', marginTop: '2px' }}>
                           <span>{item.project}</span>
-                          {item.participants && (
-                            <span style={{ color: '#94a3b8' }}>with {item.participants.join(', ')}</span>
+                          {item.assignee && (
+                            <span style={{ color: '#94a3b8' }}>Assigned: {item.assignee}</span>
                           )}
                         </div>
                       </div>
@@ -834,28 +884,69 @@ export default function CommandCenter({
                 </span>
               </div>
 
-              <button
-                onClick={() => onNavigate?.('kanban')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#818cf8',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '2px'
-                }}
-              >
-                <span>View All</span>
-                <ChevronRight size={12} />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {onCreateProject && (
+                  <button
+                    onClick={() => setIsAddingProject((prev) => !prev)}
+                    style={{
+                      background: '#131b2e',
+                      border: '1px solid #1f2b42',
+                      color: '#cbd5e1',
+                      fontSize: '0.72rem',
+                      fontWeight: 600,
+                      borderRadius: '4px',
+                      padding: '3px 8px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    + New Project
+                  </button>
+                )}
+                <button
+                  onClick={() => onNavigate?.('kanban')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#818cf8',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '2px'
+                  }}
+                >
+                  <span>View Board</span>
+                  <ChevronRight size={12} />
+                </button>
+              </div>
             </div>
+
+            {isAddingProject && (
+              <form onSubmit={handleInlineProjectSubmit} style={{ display: 'flex', gap: '6px' }}>
+                <input
+                  type="text"
+                  required
+                  value={inlineProjectName}
+                  onChange={(e) => setInlineProjectName(e.target.value)}
+                  placeholder="Enter new project name..."
+                  className="form-input"
+                  style={{ fontSize: '0.8rem', padding: '0.4rem 0.65rem' }}
+                  autoFocus
+                />
+                <button type="submit" className="btn btn-primary" style={{ padding: '0.4rem 0.85rem', fontSize: '0.78rem' }}>
+                  Create
+                </button>
+              </form>
+            )}
 
             {/* Project Health Cards Grid */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {projectPulseList.map((proj) => {
+              {projectPulseList.length === 0 ? (
+                <div style={{ padding: '1.25rem', textAlign: 'center', backgroundColor: '#090d16', borderRadius: '4px', border: '1px dashed #1f2b42', color: '#64748b', fontSize: '0.78rem' }}>
+                  No projects created yet. Click <strong>+ New Project</strong> above or in the sidebar to organize tasks by project.
+                </div>
+              ) : projectPulseList.map((proj) => {
                 const isAtRisk = proj.healthStatus === 'AT_RISK';
                 return (
                   <div
@@ -878,7 +969,6 @@ export default function CommandCenter({
                         </span>
                       </div>
 
-                      {/* Health Status Pill */}
                       <span style={{
                         fontSize: '0.625rem',
                         fontWeight: 700,
@@ -886,15 +976,14 @@ export default function CommandCenter({
                         letterSpacing: '0.04em',
                         padding: '2px 5px',
                         borderRadius: '3px',
-                        backgroundColor: isAtRisk ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)',
-                        color: isAtRisk ? '#fcd34d' : '#86efac',
-                        border: isAtRisk ? '1px solid rgba(245, 158, 11, 0.25)' : '1px solid rgba(16, 185, 129, 0.25)'
+                        backgroundColor: isAtRisk ? 'rgba(245, 158, 11, 0.12)' : proj.totalCount === 0 ? 'rgba(100, 116, 139, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                        color: isAtRisk ? '#fcd34d' : proj.totalCount === 0 ? '#94a3b8' : '#86efac',
+                        border: isAtRisk ? '1px solid rgba(245, 158, 11, 0.25)' : proj.totalCount === 0 ? '1px solid rgba(100, 116, 139, 0.25)' : '1px solid rgba(16, 185, 129, 0.25)'
                       }}>
-                        {isAtRisk ? '▲ At Risk (1 Blocker)' : '● Healthy'}
+                        {isAtRisk ? `▲ At Risk (${proj.blockedTasks} Blocked)` : proj.totalCount === 0 ? 'No Tasks Yet' : '● Healthy'}
                       </span>
                     </div>
 
-                    {/* Clean Progress Bar (No Glow) */}
                     <div style={{
                       width: '100%',
                       height: '4px',
@@ -912,7 +1001,6 @@ export default function CommandCenter({
                       }} />
                     </div>
 
-                    {/* 4 Vital Dimensions Strip */}
                     <div style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -991,7 +1079,11 @@ export default function CommandCenter({
 
             {/* Exceptions Items List */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              {filteredAttention.map((item) => {
+              {filteredAttention.length === 0 ? (
+                <div style={{ padding: '1.25rem', textAlign: 'center', backgroundColor: '#090d16', borderRadius: '4px', border: '1px dashed #1f2b42', color: '#64748b', fontSize: '0.78rem' }}>
+                  All clear — no blocked, overdue, or urgent tasks need attention right now.
+                </div>
+              ) : filteredAttention.map((item) => {
                 const isCritical = item.severity === 'CRITICAL';
                 return (
                   <div
@@ -1074,7 +1166,7 @@ export default function CommandCenter({
               </div>
 
               <span style={{ fontSize: '0.6875rem', color: '#10b981', fontWeight: 700 }}>
-                High Flow State
+                {flowScoreData.statusText}
               </span>
             </div>
 
